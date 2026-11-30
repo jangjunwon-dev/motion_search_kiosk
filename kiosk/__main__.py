@@ -1,12 +1,18 @@
 """실행: python -m kiosk [--config configs/app.yaml] [--mock] [--port 8000]
 
---mock : 카메라·모델 없이 실행 (화면은 키보드·마우스로 조작) — 화면 개발용
+--mock     : 카메라·모델 없이 실행 (화면은 키보드·마우스로 조작) — 화면 개발용
+--share    : 다른 사람 휴대폰에서 열 수 있는 https 링크 만들기 (cloudflared 필요)
+--no-camera: 노트북 웹캠은 끄고 폰 카메라 접속만 받기 (노트북 부담 줄이기)
 """
 
 from __future__ import annotations
 
 import argparse
+import re
+import shutil
 import socket
+import subprocess
+import threading
 import webbrowser
 
 import uvicorn
@@ -35,6 +41,50 @@ def pick_port(host: str, port: int, tries: int = 10) -> int:
     raise SystemExit(f"❌ {port}~{port + tries - 1}번 포트가 모두 사용 중입니다. --port 로 지정하세요.")
 
 
+# api.trycloudflare.com 은 cloudflared 가 링크를 받으러 가는 주소(오류 로그에 나옴) → 제외
+TUNNEL_URL = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
+
+
+def start_tunnel(port: int) -> subprocess.Popen:
+    """cloudflared 무료 터널로 https 공개 링크를 만듦 (계정·설정 불필요).
+
+    노트북의 http://127.0.0.1:port 를 https://xxxx.trycloudflare.com 으로 연결해 줌.
+    https 여야 폰 브라우저가 카메라를 켜 줌. 링크는 실행할 때마다 바뀜.
+    """
+    exe = shutil.which("cloudflared")
+    if not exe:
+        raise SystemExit(
+            "❌ cloudflared 가 없습니다. PowerShell 에서 설치 후 새 창을 여세요:\n"
+            "   winget install --id Cloudflare.cloudflared")
+    proc = subprocess.Popen(
+        [exe, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        encoding="utf-8", errors="replace")
+
+    shown = threading.Event()
+
+    def watch() -> None:
+        for line in proc.stdout:  # cloudflared 는 만든 주소를 로그로 알려 줌
+            m = TUNNEL_URL.search(line)
+            if m and not shown.is_set():
+                shown.set()
+                print("\n" + "=" * 60)
+                print(f"📱 휴대폰 링크: {m.group(0)}")
+                print("   이 주소를 카톡 등으로 보내면 폰 카메라로 조작할 수 있어요.")
+                print("   (이 창을 끄면 링크도 꺼집니다)")
+                print("=" * 60 + "\n")
+
+    def warn_if_slow() -> None:
+        if not shown.wait(30):
+            print("[키오스크] ⚠️ 30초가 지나도 휴대폰 링크가 안 만들어졌어요. 인터넷 연결을 확인하고"
+                  " 다시 실행하세요. (학교·회사 와이파이는 막혀 있을 수 있어요 → 휴대폰 핫스팟으로 시도)")
+
+    threading.Thread(target=watch, daemon=True).start()
+    threading.Thread(target=warn_if_slow, daemon=True).start()
+    print("[키오스크] 휴대폰 링크 만드는 중… (5~10초)")
+    return proc
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="모션인식 탐색 키오스크 실행")
     ap.add_argument("--config", default=None, help="설정 파일 (기본 configs/app.yaml)")
@@ -46,6 +96,8 @@ def main() -> None:
     ap.add_argument("--no-loop", action="store_true", help="--video 를 한 번만 재생")
     ap.add_argument("--port", type=int, default=None)
     ap.add_argument("--no-browser", action="store_true", help="브라우저 자동 실행 안 함")
+    ap.add_argument("--share", action="store_true", help="휴대폰용 https 링크 만들기")
+    ap.add_argument("--no-camera", action="store_true", help="노트북 웹캠 끄기 (폰 접속만)")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
@@ -62,6 +114,8 @@ def main() -> None:
         cfg["camera"]["video"] = args.video
         cfg["camera"]["enabled"] = True
         cfg["camera"]["loop"] = not args.no_loop
+    if args.no_camera:
+        cfg["camera"]["enabled"] = False
 
     host = cfg["server"].get("host", "127.0.0.1")
     port = pick_port(host, args.port or cfg["server"].get("port", 8000))
@@ -69,10 +123,15 @@ def main() -> None:
     print(f"[키오스크] {url} 에서 실행합니다. (탐지기: {cfg['detector']['backend']})")
     if not args.no_browser:
         webbrowser.open(url)
+    tunnel = start_tunnel(port) if args.share else None
     # timeout_graceful_shutdown: 카메라 미리보기(/video)처럼 계속 열려 있는 연결이 있어도
     # Ctrl+C 후 최대 2초만 기다리고 종료 (Windows 에서 Ctrl+C 가 안 먹던 문제)
-    uvicorn.run(create_app(cfg), host=host, port=port, log_level="warning",
-                timeout_graceful_shutdown=2)
+    try:
+        uvicorn.run(create_app(cfg), host=host, port=port, log_level="warning",
+                    timeout_graceful_shutdown=2)
+    finally:
+        if tunnel:
+            tunnel.terminate()
 
 
 if __name__ == "__main__":

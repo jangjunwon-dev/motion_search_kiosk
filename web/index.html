@@ -116,8 +116,21 @@
   </footer>
 
   <!-- 카메라 미리보기 -->
+  <!-- 폰 카메라 모드 시작 화면 (링크로 다른 기기에서 열었을 때만) -->
+  <div class="cam-start" id="cam-start">
+    <div class="cam-start-box">
+      <div class="cam-start-icon">📷</div>
+      <h2>내 휴대폰 카메라로 주문해 보세요</h2>
+      <p>앞 카메라에 손동작을 보여 주면 화면이 움직여요.<br>
+         휴대폰을 세워 두고 <b>가로 화면</b>으로 쓰면 편해요.</p>
+      <button class="cam-start-btn" id="cam-start-btn">카메라 켜고 시작</button>
+      <p class="cam-start-msg" id="cam-start-msg">카메라 영상은 손동작 인식에만 쓰고 저장하지 않아요.</p>
+    </div>
+  </div>
+
   <div class="preview" id="preview">
     <img id="preview-img" alt="카메라 미리보기">
+    <video id="preview-cam" playsinline muted autoplay></video>
     <div class="preview-label">카메라 · <span id="preview-stats">-</span></div>
   </div>
 

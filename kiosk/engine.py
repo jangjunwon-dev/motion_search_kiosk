@@ -36,6 +36,9 @@ class KioskEngine:
         self._running = False
         self._jpeg: Optional[bytes] = None
         self._jpeg_lock = threading.Lock()
+        # 탐지기 1개를 노트북 웹캠 루프와 폰 카메라(원격) 여러 대가 같이 쓰므로 한 번에 하나씩
+        self._detect_lock = threading.Lock()
+        self.remote_clients = 0
         self.fps = 0.0
         self.latency_ms = 0.0
         self.frames = 0
@@ -81,7 +84,8 @@ class KioskEngine:
     def process_frame(self, frame_bgr: np.ndarray, t: Optional[float] = None) -> List[dict]:
         """프레임 1장 처리. 테스트·녹화영상 평가에서도 직접 호출 가능."""
         t = time.monotonic() if t is None else t
-        dets, ms = self.detector.timed_detect(frame_bgr)
+        with self._detect_lock:
+            dets, ms = self.detector.timed_detect(frame_bgr)
         self.last_detections = dets
         self.latency_ms = ms if self.frames == 0 else 0.9 * self.latency_ms + 0.1 * ms
         self.frames += 1
@@ -91,6 +95,21 @@ class KioskEngine:
             if self.on_event:
                 self.on_event(e)
         return events
+
+    # ------------------------------------------------------------------ 폰 카메라(원격)
+    def new_interpreter(self) -> GestureInterpreter:
+        """폰 1대마다 따로 쓰는 제스처 해석기 (커서 기준점·다수결 기록이 섞이지 않게)."""
+        return GestureInterpreter(gesture_config(self.cfg))
+
+    def detect_remote(self, jpeg: bytes) -> tuple[List[Detection], float]:
+        """폰이 보낸 JPEG 1장 → 탐지 결과와 소요 시간(ms). 노트북 웹캠과 같은 모델을 씀."""
+        import cv2
+
+        frame = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
+        if frame is None:
+            return [], 0.0
+        with self._detect_lock:
+            return self.detector.timed_detect(frame)
 
     def _loop(self) -> None:
         import cv2

@@ -6,12 +6,14 @@
     GET  /api/status       엔진 상태 (FPS, 지연시간, 탐지기 종류)
     GET  /video            카메라 미리보기 (MJPEG, 박스 표시)
     WS   /ws               이벤트 스트림 (cursor / click / swipe / confirm / back / home ...)
+    WS   /ws/cam           폰 카메라 모드 — 폰이 JPEG 를 보내면 그 폰에게만 이벤트를 돌려줌
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import time
 from contextlib import asynccontextmanager
 from typing import Optional, Set
 
@@ -89,6 +91,50 @@ def create_app(cfg: dict, engine: Optional[KioskEngine] = None) -> FastAPI:
                 await ws.receive_text()  # 화면 → 서버 메시지는 현재 사용 안 함 (연결 유지용)
         except WebSocketDisconnect:
             clients.discard(ws)
+
+    max_remote = int(cfg["server"].get("max_remote", 4))
+    max_bytes = 2_000_000  # 사진 1장 상한 (비정상적으로 큰 데이터 차단)
+
+    @app.websocket("/ws/cam")
+    async def ws_cam(ws: WebSocket):
+        """폰 카메라 모드.
+
+        폰 → 서버: 카메라 사진(JPEG, 바이너리) 1장
+        서버 → 폰: 그 사진으로 만든 이벤트들(cursor, click ...) + 마지막에 status 1개
+        폰은 status 를 받은 뒤에 다음 사진을 보냄 → 서버가 느려도 사진이 밀려 쌓이지 않음
+        """
+        await ws.accept()
+        if engine.remote_clients >= max_remote:
+            await ws.send_text(json.dumps({"type": "status", "camera": False, "remote": True,
+                                           "error": "접속자가 많아요. 잠시 후 다시 시도하세요."},
+                                          ensure_ascii=False))
+            await ws.close()
+            return
+        engine.remote_clients += 1
+        interp = engine.new_interpreter()  # 폰마다 따로
+        fps, prev = 0.0, None
+        try:
+            while True:
+                data = await ws.receive_bytes()
+                if len(data) > max_bytes:
+                    continue
+                t = time.monotonic()
+                if prev is not None and t > prev:
+                    fps = 1 / (t - prev) if fps == 0 else 0.8 * fps + 0.2 / (t - prev)
+                prev = t
+                # 모델 추론은 오래 걸리므로 별도 스레드에서 (서버가 멈추지 않게)
+                dets, ms = await asyncio.to_thread(engine.detect_remote, data)
+                for e in interp.update(dets, t):
+                    await ws.send_text(json.dumps(e.to_dict(), ensure_ascii=False, default=float))
+                await ws.send_text(json.dumps({
+                    "type": "status", "backend": engine.detector.name, "camera": True,
+                    "remote": True, "fps": round(fps, 1), "latency_ms": round(ms, 1),
+                    "hands": len(dets), "gesture": interp.stable_gesture,
+                }, ensure_ascii=False, default=float))
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+        finally:
+            engine.remote_clients -= 1
 
     # 정적 파일은 맨 마지막에 마운트 (위 경로들이 먼저 매칭되도록)
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

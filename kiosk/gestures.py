@@ -26,6 +26,13 @@ class Detection:
     conf: float
     box: Tuple[float, float, float, float]
 
+    def __post_init__(self) -> None:
+        # YOLO·RF-DETR 는 numpy float32 를 돌려준다. 그대로 두면 커서 좌표가 float32 가 되어
+        # 웹으로 보낼 때 JSON 변환이 실패한다 → 여기서 파이썬 float 로 통일.
+        self.label = str(self.label)
+        self.conf = float(self.conf)
+        self.box = tuple(float(v) for v in self.box)  # type: ignore[assignment]
+
     @property
     def area(self) -> float:
         x1, y1, x2, y2 = self.box

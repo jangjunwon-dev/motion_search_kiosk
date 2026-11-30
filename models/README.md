@@ -17,3 +17,17 @@
 | `gesture_rfdetr_base.pth` | RF-DETR Base | `hagrid_v1` (COCO) | | | | | | | 🅐 성민수 |
 
 측정 방법: `training/evaluate.py` (mAP: test split, 지연: `kiosk/detector.py` 래퍼로 동일 이미지 200장)
+
+## 🔁 공개 모델 (비교·임시용) — HaGRID 공식 YOLOv10n
+
+우리 모델이 나오기 전 🅑 튜닝용, 그리고 발표 때 **"공개 모델 vs 우리가 학습한 YOLO26"** 비교 대상.
+
+```powershell
+# 저장소 폴더에서 (브라우저 다운로드는 막힐 수 있음 → PowerShell 로)
+curl.exe -L -o models\YOLOv10n_gestures.pt "https://rndml-team-cv.obs.ru-moscow-1.hc.sbercloud.ru/datasets/hagrid_v2/models/YOLOv10n_gestures.pt"
+python -m kiosk --model models/YOLOv10n_gestures.pt
+```
+
+- 출처: github.com/hukenovs/hagrid (HaGRIDv2 Gesture detectors, README 기재 mAP 88.2 — 공식 34클래스 기준이며 우리가 측정한 값 아님)
+- 34클래스 (우리 6클래스 포함). `configs/app.yaml` 의 `label_map: {point: one, stop: palm}` 로 비슷한 손동작을 합침
+- 11/30 장준원 노트북 CPU: 키오스크 상태 표시 13~16 FPS · 44~54 ms (참고값, evaluate.py 측정 아님)

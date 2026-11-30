@@ -19,7 +19,8 @@ detector:
   # RF-DETR 은 클래스 이름을 가중치에 저장하지 않으므로 학습 순서대로 적어야 함
   class_names: [one, fist, palm, like, dislike, peace, no_gesture]
   # 모델 클래스 이름이 다를 때 바꿔주는 표 (예: HaGRID v2 'point' → 'one')
-  label_map: {}
+  # 다른 이름의 모델 → 우리 클래스 이름. HaGRID 공식 34클래스 모델용 (6클래스 모델엔 영향 없음)
+  label_map: {point: one, stop: palm}
 
 gesture:
   min_conf: 0.5

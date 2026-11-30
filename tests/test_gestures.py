@@ -155,3 +155,21 @@ def test_떨어진_다른손은_신뢰도보다_크기우선():
     near = hand("palm", cx=0.3, size=0.25, conf=0.5)
     far = hand("like", cx=0.8, size=0.08, conf=0.95)
     assert gi.select_active_hand([near, far]).label == "palm"
+
+
+def test_numpy_float32_탐지도_JSON으로_보낼수있음():
+    """YOLO 는 numpy float32 를 돌려줌 → 커서 이벤트가 JSON 변환에 실패하던 버그(11/30) 재발 방지."""
+    import json
+
+    import numpy as np
+
+    gi = GestureInterpreter(GestureConfig())
+    box = tuple(np.float32(v) for v in (0.66, 0.42, 0.84, 0.80))
+    events = []
+    for i in range(6):
+        events += gi.update([Detection("one", np.float32(0.93), box)], t=i * 0.05)
+    cursor = [e for e in events if e.type == "cursor"]
+    assert cursor, "검지가 계속 보이면 커서 이벤트가 나와야 함"
+    for e in events:
+        json.dumps(e.to_dict())  # TypeError 가 나면 실패
+    assert type(cursor[-1].x) is float

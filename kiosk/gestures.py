@@ -65,6 +65,9 @@ class GestureConfig:
     active_region: Tuple[float, float, float, float] = (0.15, 0.10, 0.85, 0.80)
     mirror: bool = True              # 셀피 카메라 → 좌우 반전해야 손 방향과 커서 방향 일치
     click_window_s: float = 0.8      # one → fist 전환이 이 시간 안에 일어나면 클릭
+    click_lookback_s: float = 0.25   # 클릭 위치 = 이만큼 전에 가리키던 곳 (손 모양 바뀌며 밀린 커서 무시)
+    cursor_anchor: str = "hand"      # hand: 손을 처음 든 자리가 화면 가운데 / fixed: active_region 사용
+    cursor_range: Tuple[float, float] = (0.40, 0.40)  # hand 모드: 카메라 화면의 이 폭·높이 = 화면 전체
     swipe_window_s: float = 0.45     # 스와이프 판정 구간
     swipe_min_dx: float = 0.18       # 구간 내 손바닥 중심 x 이동량 (정규화)
     swipe_max_dy: float = 0.12       # 세로 흔들림 허용치
@@ -108,6 +111,8 @@ class GestureInterpreter:
         self._cursor: Optional[Tuple[float, float]] = None
         self._palm_track: Deque[Tuple[float, float, float]] = deque()  # (t, x, y)
         self._last_pointer_t: Optional[float] = None
+        self._anchor: Optional[Tuple[float, float]] = None      # 손을 처음 든 자리 (카메라 좌표)
+        self._cursor_hist: Deque[Tuple[float, float, float]] = deque(maxlen=60)  # (t, x, y)
         self._hold_label: Optional[str] = None
         self._hold_start: float = 0.0
         self._cooldown_until: float = 0.0
@@ -129,6 +134,8 @@ class GestureInterpreter:
                     and t - self._last_seen_t >= self.cfg.lost_after_s):
                 self._lost_sent = True
                 self._cursor = None
+                self._anchor = None          # 손을 다시 들면 그 자리가 새 기준점
+                self._cursor_hist.clear()
                 self.stable_gesture = None
                 events.append(KioskEvent("hand_lost"))
             return events
@@ -140,12 +147,16 @@ class GestureInterpreter:
         prev = self.stable_gesture
         self.stable_gesture = gesture
 
-        # 커서: 포인터 제스처일 때만 움직임 (주먹 쥘 때 커서가 튀는 것 방지)
+        # 커서: 포인터 제스처일 때만 움직임.
+        # 다수결(gesture)은 아직 'one' 이어도 이번 장면(hand.label)이 다른 모양이면
+        # = 손 모양을 바꾸는 중 → 커서를 멈춘다 (주먹 쥐는 동안 박스가 바뀌며 커서가 밀리는 것 방지)
         if gesture in self.cfg.pointer_labels:
             self._last_pointer_t = t
-            cx, cy = self._update_cursor(hand)
-            events.append(KioskEvent("cursor", x=cx, y=cy, gesture=gesture,
-                                     conf=round(hand.conf, 3)))
+            if hand.label in self.cfg.pointer_labels:
+                cx, cy = self._update_cursor(hand)
+                self._cursor_hist.append((t, cx, cy))
+                events.append(KioskEvent("cursor", x=cx, y=cy, gesture=gesture,
+                                         conf=round(hand.conf, 3)))
 
         if t < self._cooldown_until:
             return events
@@ -155,8 +166,8 @@ class GestureInterpreter:
                 and self._last_pointer_t is not None
                 and t - self._last_pointer_t <= self.cfg.click_window_s
                 and self._cursor is not None):
-            events.append(KioskEvent("click", x=self._cursor[0], y=self._cursor[1],
-                                     gesture=gesture))
+            cx, cy = self._click_point(t)
+            events.append(KioskEvent("click", x=cx, y=cy, gesture=gesture))
             self._start_cooldown(t)
             return events
 
@@ -205,11 +216,43 @@ class GestureInterpreter:
             sx = 1.0 - sx
         return (min(1.0, max(0.0, sx)), min(1.0, max(0.0, sy)))
 
+    def _click_point(self, t: float) -> Tuple[float, float]:
+        """클릭 위치 = click_lookback_s 전에 가리키던 곳 (손을 쥐기 시작하기 전)."""
+        target_t = t - self.cfg.click_lookback_s
+        point = self._cursor
+        for ht, hx, hy in self._cursor_hist:   # 오래된 것부터
+            if ht <= target_t:
+                point = (hx, hy)
+            else:
+                break
+        if point is self._cursor and self._cursor_hist:
+            # 기록이 모두 target_t 이후면(아주 짧게 가리킨 경우) 가장 오래된 위치
+            point = (self._cursor_hist[0][1], self._cursor_hist[0][2])
+        return point  # type: ignore[return-value]
+
+    def to_screen_anchored(self, x: float, y: float) -> Tuple[float, float]:
+        """손을 처음 든 자리(anchor)를 화면 가운데로, 그 주변 cursor_range 범위를 화면 전체로.
+
+        작은 손동작으로도 화면 끝까지 닿고, 손이 카메라 어디에 있든 쓸 수 있다.
+        """
+        if self._anchor is None:
+            self._anchor = (x, y)
+        ax, ay = self._anchor
+        rw, rh = self.cfg.cursor_range
+        sx = 0.5 + (x - ax) / rw
+        sy = 0.5 + (y - ay) / rh
+        if self.cfg.mirror:
+            sx = 1.0 - sx
+        return (min(1.0, max(0.0, sx)), min(1.0, max(0.0, sy)))
+
     def _update_cursor(self, hand: Detection) -> Tuple[float, float]:
         x1, y1, x2, y2 = hand.box
         # 검지 끝은 박스 위쪽에 있으므로 위쪽 20% 지점을 포인터로 사용
         tip = ((x1 + x2) / 2, y1 + 0.2 * (y2 - y1))
-        target = self.to_screen(*tip)
+        if self.cfg.cursor_anchor == "hand":
+            target = self.to_screen_anchored(*tip)
+        else:
+            target = self.to_screen(*tip)
         if self._cursor is None:
             self._cursor = target
         else:

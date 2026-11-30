@@ -26,7 +26,7 @@ body {
 
 /* ---------- 상단 바 ---------- */
 .topbar {
-  height: 88px; display: flex; align-items: center; justify-content: space-between;
+  height: 104px; display: flex; align-items: center; justify-content: space-between;
   padding: 0 40px; border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; gap: 16px; align-items: center; }
@@ -42,7 +42,7 @@ body {
 .dot.warn { background: var(--accent); }
 
 /* ---------- 화면 전환 ---------- */
-#screens { position: relative; height: calc(100vh - 88px - 96px - 76px); }  /* 상단바·하단안내·장바구니바 */
+#screens { position: relative; height: calc(100vh - 104px - 96px); }  /* 상단바·하단 손동작 안내 */
 .screen {
   position: absolute; inset: 0; padding: 32px 48px; display: none;
   animation: fade .25s ease;
@@ -132,7 +132,7 @@ button { font-family: inherit; cursor: none; }
 .g.on { color: var(--text); border-color: var(--accent); background: rgba(255, 181, 71, .12); }
 
 /* ---------- 카메라 미리보기 ---------- */
-.preview { position: fixed; right: 20px; bottom: 188px; width: 300px; border-radius: 16px; overflow: hidden;
+.preview { position: fixed; right: 20px; bottom: 112px; width: 300px; border-radius: 16px; overflow: hidden;
   border: 2px solid var(--line); background: #000; display: none; }
 .preview.show { display: block; }
 .preview img { width: 100%; display: block; }
@@ -160,7 +160,7 @@ button { font-family: inherit; cursor: none; }
 .hold-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
 
 /* 알림 */
-.toast { position: fixed; left: 50%; bottom: 196px; transform: translate(-50%, 20px); opacity: 0;
+.toast { position: fixed; left: 50%; bottom: 120px; transform: translate(-50%, 20px); opacity: 0;
   background: var(--accent); color: #1b1b1b; font-weight: 800; font-size: 24px; padding: 14px 30px;
   border-radius: 999px; transition: all .25s; z-index: 60; pointer-events: none; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -190,15 +190,25 @@ button { font-family: inherit; cursor: none; }
 .big-btn:disabled { opacity: .35; }
 .hint.center { text-align: center; }
 
-/* 장바구니 바 */
-.cartbar { position: fixed; left: 0; right: 0; bottom: 96px; height: 76px; display: none;
-  align-items: center; justify-content: space-between; padding: 0 48px;
-  background: var(--bg2); border-top: 1px solid var(--line); font-size: 24px; font-weight: 700; }
-.cartbar.show { display: flex; }
-.cartbar.bump { animation: bump .35s ease; }
-@keyframes bump { 50% { background: #3a4a24; } }
-.cartbar-btn { font-size: 22px; font-weight: 800; padding: 12px 28px; border-radius: 999px;
-  background: var(--accent); color: #1b1b1b; border: 2px solid transparent; }
+/* 장바구니 버튼 (오른쪽 위) — 손으로 가리키기 쉽게 크게 */
+.top-right { display: flex; align-items: center; gap: 28px; }
+.cart-btn { visibility: hidden; display: flex; align-items: center; gap: 16px; height: 80px;
+  min-width: 300px; padding: 0 28px 0 18px; border-radius: 20px; cursor: pointer;
+  background: var(--accent); color: #1b1b1b; border: 3px solid transparent; font-family: inherit;
+  transition: transform .15s, box-shadow .15s, border-color .15s; }
+.cart-btn.show { visibility: visible; }
+.cart-btn.hover { transform: scale(1.05); background: #ffc66d; border-color: #fff; box-shadow: 0 0 0 6px rgba(255,184,77,.25); }
+.cart-btn.pressed { transform: scale(.96); }
+.cart-btn.bump { animation: cartBump .45s ease; }
+@keyframes cartBump { 30% { transform: scale(1.12); } }
+.cart-icon { position: relative; font-size: 42px; line-height: 1; }
+.cart-badge { position: absolute; right: -12px; top: -8px; min-width: 28px; height: 28px; padding: 0 6px;
+  border-radius: 999px; background: #e5484d; color: #fff; font-size: 17px; font-weight: 800;
+  display: grid; place-items: center; }
+.cart-badge.empty { display: none; }
+.cart-info { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+.cart-label { font-size: 16px; font-weight: 700; opacity: .75; }
+.cart-sum { font-size: 24px; font-weight: 900; }
 
 /* 장바구니 화면 */
 #screen-cart.active { display: flex; flex-direction: column; }

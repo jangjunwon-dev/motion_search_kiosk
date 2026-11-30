@@ -155,13 +155,17 @@ function changeQty(key, delta) {
   renderCart();
 }
 
+// 오른쪽 위 장바구니 버튼 (대기·장바구니 화면에서는 숨김)
 function updateCartBar(bump) {
-  const bar = $("cartbar");
+  const btn = $("cartbar");
   const visible = !["idle", "cart"].includes(state.screen);
-  bar.classList.toggle("show", visible);
-  $("cartbar-text").textContent = state.cart.length
-    ? `🛒 ${cartCount()}개 · ${won(cartTotal())}` : "🛒 장바구니가 비어 있어요";
-  if (bump) { bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump"); }
+  btn.classList.toggle("show", visible);
+  const n = cartCount();
+  $("cartbar-text").textContent = n ? won(cartTotal()) : "비어 있어요";
+  const badge = $("cart-badge");
+  badge.textContent = n;
+  badge.classList.toggle("empty", n === 0);
+  if (bump) { btn.classList.remove("bump"); void btn.offsetWidth; btn.classList.add("bump"); }
 }
 
 function renderCart() {
@@ -261,7 +265,15 @@ function run(action, el, label) {
 }
 
 /* ------------------------------------------------------------ 커서 · 클릭 */
-function moveCursor(nx, ny) {
+// 손 커서 부드럽게: 카메라 위치는 초당 약 20번만 오므로 그대로 그리면 뚝뚝 끊긴다.
+// 서버가 준 위치는 '목표점'으로만 두고, 화면이 그려질 때마다(초당 약 60번)
+// 지금 위치에서 목표점 쪽으로 일정 비율(SMOOTH)씩 다가가게 한다 (선형 보간, lerp).
+const SMOOTH = 0.22;      // 프레임마다 남은 거리의 22% 이동 — 작을수록 부드럽지만 느림
+const DEADZONE = 0.004;   // 화면의 0.4% 미만 떨림은 무시 (손을 멈췄을 때 커서가 떨지 않게)
+const cursorTarget = { x: 0.5, y: 0.5 };
+const cursorPos = { x: 0.5, y: 0.5 };
+
+function placeCursor(nx, ny) {
   const c = $("cursor");
   state.cursor = { x: nx, y: ny, visible: true };
   const px = nx * window.innerWidth;
@@ -269,9 +281,39 @@ function moveCursor(nx, ny) {
   c.style.left = px + "px";
   c.style.top = py + "px";
   c.classList.add("show");
+  updateHover(px, py);
+}
+
+// source: "hand" = 손(부드럽게 따라감), "mouse" = 마우스(바로 이동)
+function moveCursor(nx, ny, source = "hand") {
+  const wasHidden = !state.cursor.visible;
+  if (source === "hand" && !wasHidden
+      && Math.hypot(nx - cursorTarget.x, ny - cursorTarget.y) < DEADZONE) {
+    // 아주 작은 떨림은 무시
+  } else {
+    cursorTarget.x = nx;
+    cursorTarget.y = ny;
+  }
+  if (source === "mouse" || wasHidden) {  // 처음 나타날 때는 그 자리에 바로
+    cursorPos.x = cursorTarget.x;
+    cursorPos.y = cursorTarget.y;
+    placeCursor(cursorPos.x, cursorPos.y);
+  }
   state.lastInput = Date.now();
   if (state.screen === "idle") commands.start();
-  updateHover(px, py);
+}
+
+function cursorTick() {
+  if (state.cursor.visible) {
+    const dx = cursorTarget.x - cursorPos.x;
+    const dy = cursorTarget.y - cursorPos.y;
+    if (Math.abs(dx) > 0.0005 || Math.abs(dy) > 0.0005) {
+      cursorPos.x += dx * SMOOTH;
+      cursorPos.y += dy * SMOOTH;
+      placeCursor(cursorPos.x, cursorPos.y);
+    }
+  }
+  requestAnimationFrame(cursorTick);
 }
 
 function targetAt(px, py) {
@@ -361,7 +403,16 @@ function handleEvent(e) {
   switch (e.type) {
     case "status": setStatus(e); break;
     case "cursor": moveCursor(e.x, e.y); highlightGuide(e.gesture); break;
-    case "click": highlightGuide("fist"); clickAtCursor("fist"); break;
+    case "click":
+      highlightGuide("fist");
+      // 서버가 준 위치 = 주먹을 쥐기 직전에 가리키던 곳 → 커서를 거기로 되돌린 뒤 클릭
+      if (e.x !== undefined && e.y !== undefined) {
+        cursorTarget.x = cursorPos.x = e.x;
+        cursorTarget.y = cursorPos.y = e.y;
+        placeCursor(e.x, e.y);
+      }
+      clickAtCursor("fist");
+      break;
     case "swipe":
       highlightGuide("palm");
       // 손을 왼쪽으로 쓸면 다음 페이지 (스마트폰과 같은 방향)
@@ -390,7 +441,7 @@ function connect() {
 }
 
 /* ------------------------------------------------------------ 마우스·키보드 (mock) */
-window.addEventListener("mousemove", (ev) => moveCursor(ev.clientX / innerWidth, ev.clientY / innerHeight));
+window.addEventListener("mousemove", (ev) => moveCursor(ev.clientX / innerWidth, ev.clientY / innerHeight, "mouse"));
 window.addEventListener("mousedown", () => clickAtCursor("mouse"));
 window.addEventListener("keydown", (ev) => {
   const map = {
@@ -415,5 +466,6 @@ function togglePreview() {
 loadContent().then(() => {
   connect();
   requestAnimationFrame(dwellTick);
+  requestAnimationFrame(cursorTick);
   fetch("/api/status").then((r) => r.json()).then(setStatus);
 });

@@ -30,7 +30,7 @@ def load_config(path: str | Path | None = None) -> Dict[str, Any]:
 
 def gesture_config(cfg: Dict[str, Any]) -> GestureConfig:
     g = dict(cfg.get("gesture") or {})
-    for key in ("active_region", "pointer_labels", "grab_labels", "swipe_labels"):
+    for key in ("active_region", "cursor_range", "pointer_labels", "grab_labels", "swipe_labels"):
         if key in g:
             g[key] = tuple(g[key])
     return GestureConfig(**g)

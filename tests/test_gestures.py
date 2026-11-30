@@ -173,3 +173,45 @@ def test_numpy_float32_탐지도_JSON으로_보낼수있음():
     for e in events:
         json.dumps(e.to_dict())  # TypeError 가 나면 실패
     assert type(cursor[-1].x) is float
+
+
+def test_손을_처음_든_자리가_화면_가운데():
+    """cursor_anchor=hand: 손이 카메라 어디에 있든 처음 든 자리 = 화면 가운데."""
+    gi = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    ev, _ = feed(gi, [[hand("one", cx=0.8, cy=0.3)]] * 5)
+    cur = [e for e in ev if e.type == "cursor"][-1]
+    assert abs(cur.x - 0.5) < 1e-6 and abs(cur.y - 0.5) < 1e-6
+
+
+def test_작은_동작으로_화면_끝까지():
+    """카메라 화면의 10% 만 움직여도(범위 40%) 커서는 화면의 25% 이동 — 좌우 반전 포함."""
+    gi = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    ev, t = feed(gi, [[hand("one", cx=0.5)]] * 5)
+    ev, _ = feed(gi, [[hand("one", cx=0.6)]] * 3, t0=t)
+    cur = [e for e in ev if e.type == "cursor"][-1]
+    assert abs(cur.x - 0.25) < 1e-6          # 카메라 오른쪽 = 사용자 왼쪽 → 화면 왼쪽
+    ev, _ = feed(gi, [[hand("one", cx=0.75)]] * 3, t0=t + 1)
+    assert [e for e in ev if e.type == "cursor"][-1].x == 0.0   # 범위 밖은 가장자리에 고정
+
+
+def test_손을_내렸다_들면_기준점_새로():
+    gi = GestureInterpreter(GestureConfig(cursor_alpha=1.0, lost_after_s=0.2))
+    ev, t = feed(gi, [[hand("one", cx=0.3)]] * 5)
+    ev, t = feed(gi, [[]] * 12, t0=t)                       # 손 내림 → hand_lost
+    assert "hand_lost" in types(ev)
+    ev, _ = feed(gi, [[hand("one", cx=0.7)]] * 5, t0=t)      # 다른 자리에서 다시 듦
+    assert abs([e for e in ev if e.type == "cursor"][-1].x - 0.5) < 1e-6
+
+
+def test_주먹_쥐는_동안_커서_멈춤_클릭은_직전_위치():
+    """검지 → 주먹으로 바꾸는 동안 박스가 아래로 내려가도 커서는 멈추고,
+    클릭은 쥐기 전에 가리키던 곳에서 일어난다."""
+    gi = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    ev, t = feed(gi, [[hand("one", cx=0.5, cy=0.5)]] * 12)          # 가만히 가리킴
+    before = [e for e in ev if e.type == "cursor"][-1]
+    # 주먹으로 바꾸는 중: 박스가 점점 아래로 (다수결은 아직 one 인 장면 포함)
+    frames = [[hand("fist", cx=0.5, cy=0.5 + 0.03 * i)] for i in range(1, 6)]
+    ev, _ = feed(gi, frames, t0=t)
+    assert "cursor" not in types(ev)                                  # 커서 안 움직임
+    click = [e for e in ev if e.type == "click"]
+    assert click and abs(click[0].x - before.x) < 1e-6 and abs(click[0].y - before.y) < 1e-6

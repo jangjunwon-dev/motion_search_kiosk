@@ -69,7 +69,10 @@ def main() -> None:
     print(f"[키오스크] {url} 에서 실행합니다. (탐지기: {cfg['detector']['backend']})")
     if not args.no_browser:
         webbrowser.open(url)
-    uvicorn.run(create_app(cfg), host=host, port=port, log_level="warning")
+    # timeout_graceful_shutdown: 카메라 미리보기(/video)처럼 계속 열려 있는 연결이 있어도
+    # Ctrl+C 후 최대 2초만 기다리고 종료 (Windows 에서 Ctrl+C 가 안 먹던 문제)
+    uvicorn.run(create_app(cfg), host=host, port=port, log_level="warning",
+                timeout_graceful_shutdown=2)
 
 
 if __name__ == "__main__":

@@ -17,9 +17,16 @@
         <div class="brand-sub" id="kiosk-sub">화면을 만지지 않고 손동작으로 주문하세요</div>
       </div>
     </div>
-    <div class="status" id="status">
-      <span class="dot" id="status-dot"></span>
-      <span id="status-text">연결 중…</span>
+    <div class="top-right">
+      <div class="status" id="status">
+        <span class="dot" id="status-dot"></span>
+        <span id="status-text">연결 중…</span>
+      </div>
+      <!-- 장바구니 버튼: 아이콘·글자 어디를 가리켜 눌러도 장바구니로 -->
+      <button class="target cart-btn" id="cartbar" data-action="open-cart">
+        <span class="cart-icon">🛒<span class="cart-badge" id="cart-badge">0</span></span>
+        <span class="cart-info"><span class="cart-label">장바구니</span><span class="cart-sum" id="cartbar-text">비어 있어요</span></span>
+      </button>
     </div>
   </header>
 
@@ -96,12 +103,6 @@
       <p id="modal-body"></p>
       <button class="target big-btn" data-action="close-modal">확인</button>
     </div>
-  </div>
-
-  <!-- 장바구니 바 (홈·목록·상세 화면 하단) -->
-  <div class="cartbar" id="cartbar">
-    <span id="cartbar-text">🛒 장바구니가 비어 있어요</span>
-    <button class="target cartbar-btn" data-action="open-cart">장바구니 보기 →</button>
   </div>
 
   <!-- 하단 제스처 안내 -->

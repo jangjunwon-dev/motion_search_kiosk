@@ -28,9 +28,14 @@ gesture:
   vote_window: 5
   vote_min: 3
   cursor_alpha: 0.35
+  # 커서 기준점 — hand: 손을 처음 든 자리 = 화면 가운데, 주변 cursor_range 만큼 = 화면 전체 (작은 동작으로 조작)
+  #               fixed: 카메라 화면의 active_region 을 화면 전체에 고정 대응
+  cursor_anchor: hand
+  cursor_range: [0.40, 0.40]   # 작을수록 민감 (손을 조금만 움직여도 많이 이동)
   active_region: [0.15, 0.10, 0.85, 0.80]   # 카메라 화면 중 이 영역이 키오스크 화면 전체에 대응
   mirror: true
   click_window_s: 0.8
+  click_lookback_s: 0.25    # 클릭 = 0.25초 전에 가리키던 곳 (주먹 쥐며 밀린 커서 무시)
   swipe_window_s: 0.45
   swipe_min_dx: 0.18
   swipe_max_dy: 0.12

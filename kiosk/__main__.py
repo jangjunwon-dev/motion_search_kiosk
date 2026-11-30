@@ -8,11 +8,14 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import socket
 import subprocess
+import sys
 import threading
+from pathlib import Path
 import webbrowser
 
 import uvicorn
@@ -45,21 +48,39 @@ def pick_port(host: str, port: int, tries: int = 10) -> int:
 TUNNEL_URL = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
 
 
+def find_cloudflared() -> str | None:
+    """PATH 에서 찾고, 없으면 Windows 기본 설치 폴더도 확인 (설치 직후 PATH 가 반영 안 된 창 대비)."""
+    exe = shutil.which("cloudflared")
+    if exe:
+        return exe
+    for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles")):
+        if base:
+            cand = Path(base) / "cloudflared" / "cloudflared.exe"
+            if cand.exists():
+                return str(cand)
+    return None
+
+
 def start_tunnel(port: int) -> subprocess.Popen:
     """cloudflared 무료 터널로 https 공개 링크를 만듦 (계정·설정 불필요).
 
     노트북의 http://127.0.0.1:port 를 https://xxxx.trycloudflare.com 으로 연결해 줌.
     https 여야 폰 브라우저가 카메라를 켜 줌. 링크는 실행할 때마다 바뀜.
     """
-    exe = shutil.which("cloudflared")
+    exe = find_cloudflared()
     if not exe:
         raise SystemExit(
             "❌ cloudflared 가 없습니다. PowerShell 에서 설치 후 새 창을 여세요:\n"
             "   winget install --id Cloudflare.cloudflared")
+    # Windows: cloudflared 를 콘솔 창과 분리해서 실행.
+    # 같은 콘솔을 쓰면 종료 신호가 키오스크 서버에도 전달돼 서버가 바로 꺼짐 (종료 코드 0)
+    flags = 0
+    if sys.platform == "win32":
+        flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
     proc = subprocess.Popen(
         [exe, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-        encoding="utf-8", errors="replace")
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, encoding="utf-8", errors="replace", creationflags=flags)
 
     shown = threading.Event()
 
@@ -132,6 +153,7 @@ def main() -> None:
     finally:
         if tunnel:
             tunnel.terminate()
+        print("[키오스크] 서버를 종료했습니다.")
 
 
 if __name__ == "__main__":

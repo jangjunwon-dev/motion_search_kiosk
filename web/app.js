@@ -389,12 +389,14 @@ function highlightGuide(gesture) {
 function setStatus(s) {
   const dot = $("status-dot");
   if (!s) { dot.className = "dot"; $("status-text").textContent = "서버 연결 끊김 — 재연결 중"; return; }
+  if (s.error) { dot.className = "dot warn"; $("status-text").textContent = s.error; return; }
   dot.className = "dot " + (s.camera ? "on" : "warn");
-  const mode = s.camera ? `${s.backend.toUpperCase()} · ${s.fps} FPS · ${s.latency_ms} ms`
-                        : "카메라 없음 · 마우스/키보드 모드";
+  const where = s.remote ? "폰 카메라 · " : "";
+  const mode = s.camera ? `${where}${s.backend.toUpperCase()} · ${s.fps} FPS · ${s.latency_ms} ms`
+                        : (REMOTE ? "📷 카메라 켜기를 눌러 주세요" : "카메라 없음 · 마우스/키보드 모드");
   $("status-text").textContent = mode;
   $("preview-stats").textContent = s.camera ? `${s.fps} FPS · 손 ${s.hands}` : "꺼짐";
-  if (s.camera && !state.previewAuto) { state.previewAuto = true; if (!$("preview").classList.contains("show")) togglePreview(); }
+  if (s.camera && !s.remote && !state.previewAuto) { state.previewAuto = true; if (!$("preview").classList.contains("show")) togglePreview(); }
   if (s.gesture !== undefined) highlightGuide(s.gesture);
 }
 
@@ -433,11 +435,89 @@ function handleEvent(e) {
   }
 }
 
+const WS_BASE = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
+
 function connect() {
-  const ws = new WebSocket(`ws://${location.host}/ws`);
+  const ws = new WebSocket(`${WS_BASE}/ws`);
   ws.onmessage = (m) => handleEvent(JSON.parse(m.data));
   ws.onclose = () => { setStatus(null); setTimeout(connect, 1500); };
   window._ws = ws;
+}
+
+/* ------------------------------------------------------------ 폰 카메라 모드
+ * 링크(https://xxxx.trycloudflare.com)로 다른 기기에서 열면 그 기기의 카메라를 씀.
+ * 폰 → 서버: 카메라 사진(JPEG) 1장 / 서버 → 폰: 이벤트들 + status
+ * status 를 받으면 다음 사진을 보냄 → 서버가 느려도 사진이 밀려 쌓이지 않음.
+ * 강제로 켜기/끄기: 주소 뒤에 ?cam=1 / ?cam=0
+ */
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+const camParam = new URLSearchParams(location.search).get("cam");
+const REMOTE = camParam !== null ? camParam === "1" : !LOCAL_HOSTS.includes(location.hostname);
+const CAM_WIDTH = 480;          // 보내는 사진 가로 크기 (작을수록 빠름, 손이 작아지면 인식↓)
+const CAM_MIN_GAP_MS = 90;      // 최대 약 11장/초
+const cam = { ws: null, video: null, canvas: null, lastSent: 0, waiting: false };
+
+function setupRemoteMode() {
+  // 폰 세로 화면에서도 키오스크 배치가 깨지지 않게 넓은 화면으로 보고 축소
+  if (Math.min(screen.width, screen.height) < 900) {
+    document.querySelector('meta[name="viewport"]').content = "width=1280";
+  }
+  $("cam-start").classList.add("show");
+  $("cam-start-btn").addEventListener("click", startPhoneCamera);
+}
+
+async function startPhoneCamera() {
+  const msg = $("cam-start-msg");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    msg.textContent = "이 브라우저는 카메라를 지원하지 않아요. https 링크인지 확인하세요.";
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false,
+    });
+    cam.video = $("preview-cam");
+    cam.video.srcObject = stream;
+    await cam.video.play();
+  } catch (err) {
+    msg.textContent = "카메라를 켤 수 없어요. 브라우저의 카메라 권한을 허용해 주세요.";
+    return;
+  }
+  cam.canvas = document.createElement("canvas");
+  $("cam-start").classList.remove("show");
+  $("preview").classList.add("show", "phone");
+  connectCam();
+}
+
+function connectCam() {
+  const ws = new WebSocket(`${WS_BASE}/ws/cam`);
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => { cam.waiting = false; sendFrame(); };
+  ws.onmessage = (m) => {
+    const e = JSON.parse(m.data);
+    handleEvent(e);
+    if (e.type === "status") {  // 이 사진 처리 끝 → 다음 사진
+      cam.waiting = false;
+      if (!e.error) setTimeout(sendFrame, Math.max(0, CAM_MIN_GAP_MS - (performance.now() - cam.lastSent)));
+    }
+  };
+  ws.onclose = () => { setStatus(null); setTimeout(connectCam, 1500); };
+  cam.ws = ws;
+}
+
+function sendFrame() {
+  const v = cam.video;
+  if (!cam.ws || cam.ws.readyState !== WebSocket.OPEN || cam.waiting) return;
+  if (!v || !v.videoWidth) { setTimeout(sendFrame, 200); return; }
+  const w = CAM_WIDTH, h = Math.round(v.videoHeight * CAM_WIDTH / v.videoWidth);
+  cam.canvas.width = w; cam.canvas.height = h;
+  cam.canvas.getContext("2d").drawImage(v, 0, 0, w, h);
+  cam.waiting = true;
+  cam.lastSent = performance.now();
+  cam.canvas.toBlob((blob) => {
+    if (blob && cam.ws.readyState === WebSocket.OPEN) cam.ws.send(blob);
+    else cam.waiting = false;
+  }, "image/jpeg", 0.7);
 }
 
 /* ------------------------------------------------------------ 마우스·키보드 (mock) */
@@ -459,13 +539,19 @@ window.addEventListener("keydown", (ev) => {
 function togglePreview() {
   const p = $("preview");
   p.classList.toggle("show");
+  if (REMOTE) return;  // 폰 모드는 내 카메라 영상(<video>)을 그대로 보여 줌
   $("preview-img").src = p.classList.contains("show") ? "/video" : "";
 }
 
 /* ------------------------------------------------------------ 시작 */
 loadContent().then(() => {
-  connect();
   requestAnimationFrame(dwellTick);
   requestAnimationFrame(cursorTick);
+  if (REMOTE) {  // 다른 기기: 노트북 웹캠 이벤트(/ws) 대신 내 카메라(/ws/cam)
+    setupRemoteMode();
+    setStatus({ camera: false });
+    return;
+  }
+  connect();
   fetch("/api/status").then((r) => r.json()).then(setStatus);
 });

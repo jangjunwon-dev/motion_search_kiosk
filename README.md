@@ -91,7 +91,13 @@ python -m kiosk --backend rfdetr --model models/gesture_rfdetr_base.pth
 
 # 4) 녹화 영상으로 실행 — 웹캠 대신 영상 파일 (같은 조건 반복 테스트, 시연 당일 카메라 고장 대비)
 python -m kiosk --video 시연영상/손동작_테스트.mp4          # 끝나면 반복, 한 번만: --no-loop
+
+# 5) 휴대폰 링크 — 다른 사람이 자기 폰 앞 카메라로 조작 (처음 한 번: winget install --id Cloudflare.cloudflared)
+python -m kiosk --share                 # 노트북 웹캠도 같이 켜짐, 폰만 받으려면 --no-camera 추가
 ```
+
+`--share` 로 실행하면 터미널에 `📱 휴대폰 링크: https://xxxx.trycloudflare.com` 이 나옵니다.
+이 주소를 보내면 폰에서 **카메라 켜고 시작** 을 눌러 바로 써 볼 수 있습니다. 링크는 실행할 때마다 바뀌고, 터미널을 끄면 사라집니다.
 
 브라우저가 자동으로 `http://127.0.0.1:8000` 을 엽니다. 전체 화면은 `F11`.
 

@@ -32,7 +32,8 @@ def create_app(cfg: dict, engine: Optional[KioskEngine] = None) -> FastAPI:
 
     async def broadcast(event: dict) -> None:
         dead = []
-        msg = json.dumps(event, ensure_ascii=False)
+        # default=float: numpy 숫자가 섞여 와도 이벤트가 사라지지 않게 하는 안전장치
+        msg = json.dumps(event, ensure_ascii=False, default=float)
         for ws in list(clients):
             try:
                 await ws.send_text(msg)

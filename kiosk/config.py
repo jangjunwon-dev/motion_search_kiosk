@@ -21,10 +21,12 @@ def load_config(path: str | Path | None = None) -> Dict[str, Any]:
     cfg.setdefault("detector", {"backend": "mock"})
     cfg.setdefault("gesture", {})
     cfg.setdefault("server", {})
+    cfg.setdefault("pose", {"enabled": False})
     # 상대 경로는 저장소 루트 기준으로
-    mp = cfg["detector"].get("model_path")
-    if mp and not Path(mp).is_absolute():
-        cfg["detector"]["model_path"] = str(ROOT / mp)
+    for section in ("detector", "pose"):
+        mp = (cfg[section] or {}).get("model_path")
+        if mp and not Path(mp).is_absolute():
+            cfg[section]["model_path"] = str(ROOT / mp)
     return cfg
 
 

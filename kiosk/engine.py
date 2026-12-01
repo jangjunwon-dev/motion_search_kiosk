@@ -16,20 +16,29 @@ from typing import Callable, List, Optional
 import numpy as np
 
 from .config import ROOT, gesture_config
-from .detector import BaseDetector, build_detector
-from .gestures import Detection, GestureInterpreter
+from .detector import BaseDetector, YoloHandPose, build_detector, build_pose
+from .gestures import Detection, GestureInterpreter, HandPose
 
 EventCallback = Callable[[dict], None]
 
-# 미리보기 박스 색 (BGR)
-_COLORS = {"one": (255, 170, 0), "fist": (0, 0, 255), "palm": (0, 200, 0),
-           "like": (0, 215, 255), "dislike": (180, 0, 180), "peace": (255, 0, 255)}
+def overlay(dets: List[Detection], poses: List[HandPose]) -> dict:
+    """화면에 그릴 손 정보. boxes: [이름, 신뢰도, x1, y1, x2, y2], kpts: 손마다 [[x, y, 신뢰도] × 21]."""
+    return {
+        "boxes": [[d.label, round(d.conf, 2), *(round(v, 3) for v in d.box)] for d in dets],
+        "kpts": [[[round(x, 3), round(y, 3), round(c, 2)] for x, y, c in p.kpts] for p in poses],
+    }
 
 
 class KioskEngine:
-    def __init__(self, cfg: dict, detector: Optional[BaseDetector] = None) -> None:
+    def __init__(self, cfg: dict, detector: Optional[BaseDetector] = None,
+                 pose: Optional[YoloHandPose] = None) -> None:
         self.cfg = cfg
         self.detector = detector or build_detector(cfg["detector"])
+        # 손 관절점 포즈 모델 (선택). mock 모드·테스트에서는 켜지 않음
+        if pose is None and detector is None and cfg["detector"].get("backend") != "mock":
+            pose = build_pose(cfg.get("pose"))
+        self.pose = pose
+        self.last_poses: List[HandPose] = []
         self.interpreter = GestureInterpreter(gesture_config(cfg))
         self.on_event: Optional[EventCallback] = None
         self._thread: Optional[threading.Thread] = None
@@ -58,6 +67,10 @@ class KioskEngine:
             "frames": self.frames,
             "gesture": self.interpreter.stable_gesture,
             "hands": len(self.last_detections),
+            "pose": self.pose is not None,
+            "cursor_source": self.interpreter.cursor_source,
+            # 화면의 카메라 창에 손 효과를 그리기 위한 값 (좌표 0~1, 카메라 원본 기준)
+            **overlay(self.last_detections, self.last_poses),
         }
 
     def latest_jpeg(self) -> Optional[bytes]:
@@ -84,12 +97,12 @@ class KioskEngine:
     def process_frame(self, frame_bgr: np.ndarray, t: Optional[float] = None) -> List[dict]:
         """프레임 1장 처리. 테스트·녹화영상 평가에서도 직접 호출 가능."""
         t = time.monotonic() if t is None else t
-        with self._detect_lock:
-            dets, ms = self.detector.timed_detect(frame_bgr)
+        dets, poses, ms = self.detect_all(frame_bgr)
         self.last_detections = dets
+        self.last_poses = poses
         self.latency_ms = ms if self.frames == 0 else 0.9 * self.latency_ms + 0.1 * ms
         self.frames += 1
-        events = [e.to_dict() for e in self.interpreter.update(dets, t)]
+        events = [e.to_dict() for e in self.interpreter.update(dets, t, poses)]
         for e in events:
             self._log(e, ms)
             if self.on_event:
@@ -101,15 +114,22 @@ class KioskEngine:
         """폰 1대마다 따로 쓰는 제스처 해석기 (커서 기준점·다수결 기록이 섞이지 않게)."""
         return GestureInterpreter(gesture_config(self.cfg))
 
-    def detect_remote(self, jpeg: bytes) -> tuple[List[Detection], float]:
-        """폰이 보낸 JPEG 1장 → 탐지 결과와 소요 시간(ms). 노트북 웹캠과 같은 모델을 씀."""
+    def detect_all(self, frame_bgr: np.ndarray) -> tuple[List[Detection], List[HandPose], float]:
+        """박스 탐지(손동작) + 포즈(관절점). 반환: (탐지들, 포즈들, 걸린 시간 ms)."""
+        t0 = time.perf_counter()
+        with self._detect_lock:  # 웹캠 루프와 폰 여러 대가 모델을 같이 쓰므로 한 번에 하나씩
+            dets = self.detector.detect(frame_bgr)
+            poses = self.pose.estimate(frame_bgr) if self.pose and dets else []
+        return dets, poses, (time.perf_counter() - t0) * 1000.0
+
+    def detect_remote(self, jpeg: bytes) -> tuple[List[Detection], List[HandPose], float]:
+        """폰이 보낸 JPEG 1장 → 탐지·포즈 결과와 소요 시간(ms). 노트북 웹캠과 같은 모델을 씀."""
         import cv2
 
         frame = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
         if frame is None:
-            return [], 0.0
-        with self._detect_lock:
-            return self.detector.timed_detect(frame)
+            return [], [], 0.0
+        return self.detect_all(frame)
 
     def _loop(self) -> None:
         import cv2
@@ -159,35 +179,20 @@ class KioskEngine:
                 self.fps = 1 / dt if self.fps == 0 else 0.9 * self.fps + 0.1 / dt
             self.process_frame(frame, now)
             self._update_preview(frame)
-            if now - last_status > 0.5 and self.on_event:
+            if now - last_status > 1 / 30 and self.on_event:
                 self.on_event(self.status())
                 last_status = now
         cap.release()
 
     # ------------------------------------------------------------------ 미리보기·로그
     def _update_preview(self, frame: np.ndarray) -> None:
+        """카메라 창용 영상 (거울 반전 + 축소). 손 박스·관절점 효과는 화면(app.js)이 그 위에 그림."""
         import cv2
 
         h, w = frame.shape[:2]
-        vis = frame.copy()
-        for d in self.last_detections:
-            x1, y1, x2, y2 = (int(d.box[0] * w), int(d.box[1] * h),
-                              int(d.box[2] * w), int(d.box[3] * h))
-            color = _COLORS.get(d.label, (200, 200, 200))
-            cv2.rectangle(vis, (x1, y1), (x2, y2), color, 3)
-        if self.cfg["gesture"].get("mirror", True):
-            vis = cv2.flip(vis, 1)
-        # 글자는 반전 후에 써야 거꾸로 안 보임
-        for d in self.last_detections:
-            x1 = int((1 - d.box[2]) * w) if self.cfg["gesture"].get("mirror", True) \
-                else int(d.box[0] * w)
-            y1 = int(d.box[1] * h)
-            cv2.putText(vis, f"{d.label} {d.conf:.2f}", (x1, max(20, y1 - 8)),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.8, _COLORS.get(d.label, (200, 200, 200)), 2)
-        cv2.putText(vis, f"FPS {self.fps:.1f} | {self.latency_ms:.0f} ms", (10, 30),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+        vis = cv2.flip(frame, 1) if self.cfg["gesture"].get("mirror", True) else frame
         vis = cv2.resize(vis, (w * 360 // h, 360))
-        ok, buf = cv2.imencode(".jpg", vis, [cv2.IMWRITE_JPEG_QUALITY, 70])
+        ok, buf = cv2.imencode(".jpg", vis, [cv2.IMWRITE_JPEG_QUALITY, 75])
         if ok:
             with self._jpeg_lock:
                 self._jpeg = buf.tobytes()

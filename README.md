@@ -8,7 +8,7 @@
 |---|---|
 | 탐지 모델 | **Ultralytics YOLO26** (주력) · **RF-DETR** (비교) — 손동작 6종 탐지 |
 | 데이터 | **HaGRID** 손동작 데이터셋 (클래스: one, fist, palm, like, dislike, peace) |
-| 서비스 | Python **FastAPI** 백엔드 + **WebSocket** + HTML/CSS/JS 주문 화면 (메뉴 → 단품/세트 → 장바구니 → 주문번호) |
+| 서비스 | Python **FastAPI** 백엔드 + **WebSocket** + HTML/CSS/JS 세로형 키오스크 화면 (매장/포장 → 메뉴·옵션 → 주문확인 → 결제(데모) → 주문번호) |
 | 실행 환경 | Windows 11 / macOS / Linux, Python 3.11~3.13, 웹캠 1대 |
 | 학습 | Google Colab (GPU) 또는 개인 GPU |
 | 협업 | GitHub (feature 브랜치 → PR → `main`) |
@@ -95,6 +95,9 @@ python -m kiosk --video 시연영상/손동작_테스트.mp4          # 끝나�
 # 5) 휴대폰 링크 — 다른 사람이 자기 폰 앞 카메라로 조작 (처음 한 번: winget install --id Cloudflare.cloudflared)
 python -m kiosk --share                 # 노트북 웹캠도 같이 켜짐, 폰만 받으려면 --no-camera 추가
 ```
+
+**손가락 관절점(선택)**: `models/hand_pose_yolo26n.pt` 가 있으면 자동으로 켜져서 커서가 **검지 끝**을 따라가고, 카메라 창에 손가락 관절이 그려집니다.
+학습은 `training/train_hand_pose.py` (Colab 노트북 7~8번 셀). 없으면 손 박스로 동작합니다.
 
 `--share` 로 실행하면 터미널에 `📱 휴대폰 링크: https://xxxx.trycloudflare.com` 이 나옵니다.
 이 주소를 보내면 폰에서 **카메라 켜고 시작** 을 눌러 바로 써 볼 수 있습니다. 링크는 실행할 때마다 바뀌고, 터미널을 끄면 사라집니다.

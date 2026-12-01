@@ -93,6 +93,7 @@ def test_폰카메라_사진을_보내면_그_폰에_이벤트():
                     types.append(e["type"])
                     if e["type"] == "status":
                         assert e["remote"] is True and e["camera"] is True and e["hands"] == 1
+                        assert e["boxes"][0][:2] == ["one", 0.9]  # 폰에 그릴 손 박스
                         break
             assert "cursor" in types
             assert eng.remote_clients == 1
@@ -129,3 +130,43 @@ def test_휴대폰_링크_주소_찾기():
     assert not TUNNEL_URL.search("failed to request https://api.trycloudflare.com/tunnel")
     m = TUNNEL_URL.search("INF |  https://wild-cat-12.trycloudflare.com  |")
     assert m and m.group(0) == "https://wild-cat-12.trycloudflare.com"
+
+
+def test_화면_파일은_캐시하지_않음():
+    app = create_app(mock_cfg())
+    with TestClient(app) as c:
+        for path in ("/", "/app.js", "/style.css"):
+            assert c.get(path).headers["cache-control"] == "no-cache"
+
+
+class FakePose:
+    """포즈 모델 대신: 손 박스 위쪽에 검지 끝이 있는 관절점 21개."""
+
+    def estimate(self, frame):
+        from kiosk.gestures import HandPose
+
+        kpts = [(0.5, 0.55, 0.9)] * 21
+        kpts[8] = (0.5, 0.42, 0.95)
+        return [HandPose(BOX, kpts)]
+
+
+def test_포즈_모델이_있으면_관절점과_검지끝_커서():
+    eng = KioskEngine(mock_cfg(), detector=MockDetector([("one", BOX)]), pose=FakePose())
+    frame = np.zeros((120, 160, 3), np.uint8)
+    for i in range(6):
+        eng.process_frame(frame, t=i / 30)
+    st = eng.status()
+    assert st["pose"] is True and st["cursor_source"] == "finger"
+    assert len(st["kpts"]) == 1 and len(st["kpts"][0]) == 21
+    assert st["boxes"][0][0] == "one"
+
+
+def test_폰카메라도_관절점_전달():
+    eng = KioskEngine(mock_cfg(), detector=MockDetector([("one", BOX)]), pose=FakePose())
+    app = create_app(mock_cfg(), engine=eng)
+    with TestClient(app) as c:
+        with c.websocket_connect("/ws/cam") as ws:
+            ws.send_bytes(_jpeg())
+            while (e := ws.receive_json())["type"] != "status":
+                pass
+            assert len(e["kpts"][0]) == 21 and e["pose"] is True

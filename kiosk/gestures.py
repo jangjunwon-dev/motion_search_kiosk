@@ -44,6 +44,30 @@ class Detection:
         return ((x1 + x2) / 2, (y1 + y2) / 2)
 
 
+# 손 관절점 번호 (Ultralytics Hand Keypoints = MediaPipe 와 같은 21점 순서)
+#   0 손목 / 1~4 엄지 / 5~8 검지 / 9~12 중지 / 13~16 약지 / 17~20 새끼
+INDEX_TIP = 8
+HAND_EDGES = ((0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8),
+              (5, 9), (9, 10), (10, 11), (11, 12), (9, 13), (13, 14), (14, 15), (15, 16),
+              (13, 17), (0, 17), (17, 18), (18, 19), (19, 20))
+
+
+@dataclass
+class HandPose:
+    """포즈 모델(YOLO26n-pose) 결과 1개 — 손 박스 + 관절점 21개 [(x, y, 신뢰도)], 좌표 0~1.
+
+    손동작 판정에는 쓰지 않고, 커서를 검지 끝으로 움직이는 데와 화면 효과에만 씀.
+    (Detection 형식은 팀 합의 사항이라 그대로 두고 따로 전달)
+    """
+
+    box: Tuple[float, float, float, float]
+    kpts: Tuple[Tuple[float, float, float], ...]
+
+    def __post_init__(self) -> None:
+        self.box = tuple(float(v) for v in self.box)  # type: ignore[assignment]
+        self.kpts = tuple((float(x), float(y), float(c)) for x, y, c in self.kpts)
+
+
 def iou(a: Tuple[float, float, float, float], b: Tuple[float, float, float, float]) -> float:
     """두 박스의 겹침 정도 (Intersection over Union, 0~1)."""
     ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
@@ -68,6 +92,9 @@ class GestureConfig:
     click_lookback_s: float = 0.25   # 클릭 위치 = 이만큼 전에 가리키던 곳 (손 모양 바뀌며 밀린 커서 무시)
     cursor_anchor: str = "hand"      # hand: 손을 처음 든 자리가 화면 가운데 / fixed: active_region 사용
     cursor_range: Tuple[float, float] = (0.40, 0.40)  # hand 모드: 카메라 화면의 이 폭·높이 = 화면 전체
+    use_pose_tip: bool = True        # 포즈 모델이 있으면 검지 끝(8번 점)으로 커서 이동
+    pose_kpt_conf: float = 0.5       # 검지 끝 점 신뢰도가 이보다 낮으면 박스로 대신
+    pose_match_iou: float = 0.3      # 포즈 손 박스와 탐지 손 박스가 이만큼 겹쳐야 같은 손
     swipe_window_s: float = 0.45     # 스와이프 판정 구간
     swipe_min_dx: float = 0.18       # 구간 내 손바닥 중심 x 이동량 (정규화)
     swipe_max_dy: float = 0.12       # 세로 흔들림 허용치
@@ -119,11 +146,17 @@ class GestureInterpreter:
         self._last_seen_t: Optional[float] = None
         self._lost_sent = True
         self.stable_gesture: Optional[str] = None
+        self._poses: List[HandPose] = []
+        self._last_finger: Optional[Tuple[float, float]] = None
+        self.cursor_source = "box"   # 커서를 무엇으로 움직였는지: finger(검지 끝) / box(손 박스)
 
     # ------------------------------------------------------------------ 공개 API
-    def update(self, detections: List[Detection], t: float) -> List[KioskEvent]:
-        """t: 현재 시각(초, 단조 증가). 반환: 이번 프레임에 발생한 이벤트들."""
+    def update(self, detections: List[Detection], t: float,
+               poses: Optional[List[HandPose]] = None) -> List[KioskEvent]:
+        """t: 현재 시각(초, 단조 증가). poses: 포즈 모델 결과(없으면 박스로 커서).
+        반환: 이번 프레임에 발생한 이벤트들."""
         events: List[KioskEvent] = []
+        self._poses = poses or []
         hand = self.select_active_hand(detections)
 
         if hand is None:
@@ -245,10 +278,32 @@ class GestureInterpreter:
             sx = 1.0 - sx
         return (min(1.0, max(0.0, sx)), min(1.0, max(0.0, sy)))
 
+    def fingertip(self, hand: Detection) -> Optional[Tuple[float, float]]:
+        """이 손과 겹치는 포즈 결과의 검지 끝 좌표. 없거나 흐릿하면 None."""
+        if not self.cfg.use_pose_tip or not self._poses:
+            return None
+        best = max(self._poses, key=lambda p: iou(p.box, hand.box))
+        if iou(best.box, hand.box) < self.cfg.pose_match_iou or len(best.kpts) <= INDEX_TIP:
+            return None
+        x, y, c = best.kpts[INDEX_TIP]
+        return (x, y) if c >= self.cfg.pose_kpt_conf else None
+
     def _update_cursor(self, hand: Detection) -> Tuple[float, float]:
         x1, y1, x2, y2 = hand.box
-        # 검지 끝은 박스 위쪽에 있으므로 위쪽 20% 지점을 포인터로 사용
-        tip = ((x1 + x2) / 2, y1 + 0.2 * (y2 - y1))
+        # 박스만 있을 때: 검지 끝은 박스 위쪽에 있으므로 위쪽 20% 지점을 포인터로 사용
+        box_tip = ((x1 + x2) / 2, y1 + 0.2 * (y2 - y1))
+        finger = self.fingertip(hand)
+        tip = finger or box_tip
+        source = "finger" if finger else "box"
+        # 박스 ↔ 검지 끝으로 기준이 바뀌는 순간 커서가 튀지 않게 기준점을 같은 만큼 옮김
+        if self._anchor is not None and source != self.cursor_source:
+            dx, dy = tip[0] - box_tip[0], tip[1] - box_tip[1]
+            if source == "box":  # 검지 끝 → 박스: 반대로
+                fx, fy = self._last_finger or box_tip
+                dx, dy = box_tip[0] - fx, box_tip[1] - fy
+            self._anchor = (self._anchor[0] + dx, self._anchor[1] + dy)
+        self.cursor_source = source
+        self._last_finger = finger
         if self.cfg.cursor_anchor == "hand":
             target = self.to_screen_anchored(*tip)
         else:

@@ -22,6 +22,15 @@ detector:
   # 다른 이름의 모델 → 우리 클래스 이름. HaGRID 공식 34클래스 모델용 (6클래스 모델엔 영향 없음)
   label_map: {point: one, stop: palm}
 
+# 손 관절점 포즈 모델 (선택) — 검지 끝으로 커서 이동 + 화면에 손가락 관절 효과
+# 손동작 6종 판정은 위 detector(박스 탐지)가 그대로 담당. 파일이 없으면 자동으로 꺼짐
+pose:
+  enabled: true
+  model_path: models/hand_pose_yolo26n.pt   # training/train_hand_pose.py 결과
+  conf: 0.4
+  imgsz: 480          # 640 보다 빠름 (박스 탐지와 둘 다 돌리므로)
+  device: null
+
 gesture:
   min_conf: 0.5
   min_hand_area: 0.004      # 화면의 0.4% 미만 손은 무시 (멀리 지나가는 사람)
@@ -32,6 +41,8 @@ gesture:
   #               fixed: 카메라 화면의 active_region 을 화면 전체에 고정 대응
   cursor_anchor: hand
   cursor_range: [0.40, 0.40]   # 작을수록 민감 (손을 조금만 움직여도 많이 이동)
+  use_pose_tip: true        # pose 모델이 있으면 검지 끝(8번 점)으로 커서 → 손가락만 움직여도 이동
+  pose_kpt_conf: 0.5        # 검지 끝 신뢰도가 이보다 낮으면 손 박스로 대신
   active_region: [0.15, 0.10, 0.85, 0.80]   # 카메라 화면 중 이 영역이 키오스크 화면 전체에 대응
   mirror: true
   click_window_s: 0.8

@@ -8,137 +8,195 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- 상단 바 -->
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark">✋</span>
-      <div>
-        <div class="brand-title" id="kiosk-title">비접촉 주문 키오스크</div>
-        <div class="brand-sub" id="kiosk-sub">화면을 만지지 않고 손동작으로 주문하세요</div>
+<div class="stage">
+  <!-- ======================= 세로형 키오스크 화면 ======================= -->
+  <div class="kiosk" id="kiosk" data-screen="start">
+
+    <!-- 공통 상단 (주문 단계에서만 보임): 처음으로 · 남은 시간 -->
+    <div class="ktop">
+      <button class="target home-btn" data-action="home">⌂ 처음으로</button>
+      <span class="timer" id="timer">01:00</span>
+      <span class="ktop-note">수업용 데모 · 롯데리아와 무관</span>
+    </div>
+    <!-- 단계 표시 -->
+    <nav class="steps">
+      <div class="step"><i>1</i><span>포장/매장선택</span></div>
+      <div class="step"><i>2</i><span>메뉴선택</span></div>
+      <div class="step"><i>3</i><span>주문확인</span></div>
+      <div class="step"><i>4</i><span>결제하기</span></div>
+      <div class="step"><i>5</i><span>결제완료</span></div>
+    </nav>
+
+    <!-- ① 시작: 식사 장소 선택 -->
+    <section class="screen" id="screen-start">
+      <div class="promo">
+        <div class="promo-food">🍔<span>🍟</span><span>🥤</span></div>
+        <div class="promo-text">
+          <div class="promo-sub">TOUCH-FREE ORDER</div>
+          <div class="promo-title" id="kiosk-title">비접촉 주문 키오스크</div>
+          <div class="promo-desc" id="kiosk-sub">화면을 만지지 않고 손동작으로 주문하세요</div>
+        </div>
+      </div>
+      <div class="place">
+        <h2>식사 장소를 선택해 주세요</h2>
+        <div class="place-row">
+          <button class="target place-card" data-action="place" data-place="매장식사">
+            <span class="pc-icon">🍽️</span><span>매장식사</span>
+          </button>
+          <button class="target place-card" data-action="place" data-place="포장주문">
+            <span class="pc-icon">🛍️</span><span>포장주문</span>
+          </button>
+        </div>
+        <p class="place-hint">☝️ 검지로 가리키고 ✊ 주먹을 쥐면 눌러져요<br>👍 엄지를 0.7초 유지하면 매장식사</p>
+      </div>
+      <div class="lang">
+        <span class="on">한국어</span><span>English</span><span>中國語</span><span>日本語</span>
+      </div>
+    </section>
+
+    <!-- ② 메뉴선택 -->
+    <section class="screen" id="screen-menu">
+      <div class="menu-body">
+        <nav class="rail" id="rail"></nav>
+        <div class="grid-wrap">
+          <div class="grid" id="grid"></div>
+          <div class="pager" id="pager"></div>
+        </div>
+      </div>
+      <!-- 아래 회색 장바구니 패널 -->
+      <div class="cartpanel" id="cartpanel">
+        <div class="cp-head">
+          <span>주문수 <b id="cp-count">0</b></span>
+          <span>총 주문금액 <b id="cp-total">0</b> 원</span>
+        </div>
+        <div class="cp-list" id="cp-list"></div>
+        <div class="cp-btns">
+          <button class="target btn gray" data-action="clear-cart">전체취소</button>
+          <button class="target btn red" data-action="checkout" id="pay-btn">결제</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ 주문확인 -->
+    <section class="screen" id="screen-confirm">
+      <h2 class="sc-title">주문 내역을 확인해 주세요</h2>
+      <div class="cf-list" id="cf-list"></div>
+      <div class="sc-foot">
+        <div class="sc-total">총 결제금액 <b id="cf-total">0</b></div>
+        <div class="sc-btns">
+          <button class="target btn white" data-action="more">메뉴 추가</button>
+          <button class="target btn red" data-action="pay" id="cf-pay">신용카드 결제</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ 결제하기 (데모) -->
+    <section class="screen" id="screen-pay">
+      <div class="pay-box">
+        <div class="pay-card">💳</div>
+        <h2>카드를 투입구에 꽂아 주세요</h2>
+        <div class="pay-total" id="pay-total">0원</div>
+        <div class="spinner"></div>
+        <p>수업용 데모라 실제 결제는 되지 않아요</p>
+        <button class="target btn red" data-action="finish">결제 완료 (데모)</button>
+      </div>
+    </section>
+
+    <!-- ⑤ 결제완료 -->
+    <section class="screen" id="screen-done">
+      <div class="done-box">
+        <div class="done-icon">✅</div>
+        <h2>주문이 완료되었습니다</h2>
+        <div class="done-label">주문번호</div>
+        <div class="done-no" id="done-no">000</div>
+        <p id="done-sum"></p>
+        <button class="target btn red" data-action="home">처음으로</button>
+      </div>
+    </section>
+
+    <!-- 하단 회색 바 -->
+    <div class="kbar">
+      <button class="target" data-action="back">이전</button>
+      <button class="target" data-action="staff">직원호출</button>
+      <button class="target" data-action="home">처음으로</button>
+    </div>
+
+    <!-- 옵션 선택 (메뉴를 누르면 키오스크 화면 전체를 덮음) -->
+    <div class="sheet" id="sheet">
+      <div class="sh-head">옵션을 선택해주세요</div>
+      <div class="sh-item">
+        <span class="sh-emoji" id="sh-emoji"></span>
+        <div>
+          <div class="sh-name" id="sh-name"></div>
+          <div class="sh-price" id="sh-price"></div>
+          <div class="sh-desc" id="sh-desc"></div>
+        </div>
+      </div>
+      <div class="sh-options" id="sh-options"></div>
+      <div class="sh-foot">
+        <div class="sh-chosen"><span>선택 내역</span><div id="sh-chosen"></div></div>
+        <div class="sh-total">총 금액 <b id="sh-total">0</b></div>
+        <div class="sh-btns">
+          <button class="target btn dark" data-action="close-sheet">취소</button>
+          <button class="target btn red" data-action="add" id="sh-add">주문담기</button>
+        </div>
       </div>
     </div>
-    <div class="top-right">
-      <div class="status" id="status">
-        <span class="dot" id="status-dot"></span>
-        <span id="status-text">연결 중…</span>
-      </div>
-      <!-- 장바구니 버튼: 아이콘·글자 어디를 가리켜 눌러도 장바구니로 -->
-      <button class="target cart-btn" id="cartbar" data-action="open-cart">
-        <span class="cart-icon">🛒<span class="cart-badge" id="cart-badge">0</span></span>
-        <span class="cart-info"><span class="cart-label">장바구니</span><span class="cart-sum" id="cartbar-text">비어 있어요</span></span>
-      </button>
-    </div>
-  </header>
 
-  <!-- 화면들 -->
-  <main id="screens">
-    <!-- 0. 대기 화면 -->
-    <section class="screen active" id="screen-idle">
-      <div class="idle-hand">✋</div>
-      <h1>손을 들어 주문을 시작하세요</h1>
-      <p>검지 ☝️ 를 펴서 화면 쪽으로 들어 주세요 · 화면은 만지지 않아도 돼요</p>
-      <button class="target big-btn" data-action="start">주문 시작</button>
-    </section>
-
-    <!-- 1. 홈 (카테고리) -->
-    <section class="screen" id="screen-home">
-      <h2 class="screen-title">무엇을 드시겠어요?</h2>
-      <div class="tile-grid" id="tile-grid"></div>
-    </section>
-
-    <!-- 2. 카테고리 목록 (스와이프 페이지) -->
-    <section class="screen" id="screen-list">
-      <div class="list-head">
-        <button class="target nav-btn" data-action="back">← 뒤로</button>
-        <h2 class="screen-title" id="list-title"></h2>
-        <div class="pager" id="pager"></div>
-      </div>
-      <div class="list-viewport">
-        <button class="target arrow" data-action="prev" aria-label="이전">‹</button>
-        <div class="card-row" id="card-row"></div>
-        <button class="target arrow" data-action="next" aria-label="다음">›</button>
-      </div>
-    </section>
-
-    <!-- 3. 상세 -->
-    <section class="screen" id="screen-detail">
-      <div class="list-head">
-        <button class="target nav-btn" data-action="back">← 뒤로</button>
-        <h2 class="screen-title" id="detail-cat"></h2>
-        <div></div>
-      </div>
-      <article class="detail">
-        <div class="detail-emoji" id="detail-emoji"></div>
-        <h1 id="detail-title"></h1>
-        <p class="detail-sub" id="detail-sub"></p>
-        <p class="detail-body" id="detail-body"></p>
-        <div class="tags" id="detail-tags"></div>
-        <div class="detail-actions" id="detail-actions"></div>
-        <p class="hint" id="detail-hint"></p>
-      </article>
-    </section>
-
-    <!-- 4. 장바구니 -->
-    <section class="screen" id="screen-cart">
-      <div class="list-head">
-        <button class="target nav-btn" data-action="back">← 더 담기</button>
-        <h2 class="screen-title">🛒 장바구니</h2>
-        <div></div>
-      </div>
-      <div class="cart-list" id="cart-list"></div>
-      <div class="cart-foot">
-        <div class="cart-total-label">합계 <b id="cart-total">0원</b></div>
-        <button class="target big-btn" data-action="order" id="order-btn">주문하기</button>
-      </div>
-      <p class="hint center">＋/− 로 수량 변경 · 👍 엄지를 0.7초 유지하면 주문</p>
-    </section>
-  </main>
-
-  <!-- 확인 팝업 -->
-  <div class="modal" id="modal">
-    <div class="modal-box">
-      <div class="modal-icon" id="modal-icon">✅</div>
-      <h2 id="modal-title">완료</h2>
-      <div class="modal-num" id="modal-num"></div>
-      <p id="modal-body"></p>
-      <button class="target big-btn" data-action="close-modal">확인</button>
-    </div>
+    <div class="hold" id="hold"><div class="hold-icon" id="hold-icon"></div><div class="hold-bar"><i id="hold-fill"></i></div></div>
+    <div class="toast" id="toast"></div>
   </div>
 
-  <!-- 하단 제스처 안내 -->
-  <footer class="guide">
-    <div class="g" data-g="one"><b>☝️</b>가리키기</div>
-    <div class="g" data-g="fist"><b>✊</b>선택</div>
-    <div class="g" data-g="palm"><b>✋↔</b>넘기기</div>
-    <div class="g" data-g="like"><b>👍</b>확인</div>
-    <div class="g" data-g="dislike"><b>👎</b>뒤로</div>
-    <div class="g" data-g="peace"><b>✌️</b>처음으로</div>
-  </footer>
-
-  <!-- 카메라 미리보기 -->
-  <!-- 폰 카메라 모드 시작 화면 (링크로 다른 기기에서 열었을 때만) -->
-  <div class="cam-start" id="cam-start">
-    <div class="cam-start-box">
-      <div class="cam-start-icon">📷</div>
-      <h2>내 휴대폰 카메라로 주문해 보세요</h2>
-      <p>앞 카메라에 손동작을 보여 주면 화면이 움직여요.<br>
-         휴대폰을 세워 두고 <b>가로 화면</b>으로 쓰면 편해요.</p>
-      <button class="cam-start-btn" id="cam-start-btn">카메라 켜고 시작</button>
-      <p class="cam-start-msg" id="cam-start-msg">카메라 영상은 손동작 인식에만 쓰고 저장하지 않아요.</p>
+  <!-- ======================= 오른쪽: 카메라 · 손 인식 패널 ======================= -->
+  <aside class="campanel" id="preview">
+    <div class="status" id="status"><span class="dot" id="status-dot"></span><span id="status-text">연결 중…</span></div>
+    <div class="cam-head">
+      <span class="cam-live"><i></i>LIVE</span>
+      <span class="cam-mode" id="cam-mode">손 인식</span>
     </div>
+    <div class="cam-view" id="cam-view">
+      <img id="preview-img" alt="카메라 영상">
+      <video id="preview-cam" playsinline muted autoplay></video>
+      <canvas id="preview-boxes"></canvas>
+      <div class="cam-empty"><span>카메라 없음</span><small>마우스·키보드로 조작</small></div>
+    </div>
+    <div class="cam-stats"><span id="preview-stats">-</span><span id="cam-source"></span></div>
+
+    <div class="now" id="now">
+      <div class="now-emoji" id="now-emoji">✋</div>
+      <div class="now-text">
+        <div class="now-label">지금 인식</div>
+        <div class="now-name" id="now-name">손을 들어 주세요</div>
+        <div class="now-bar"><i id="now-fill"></i></div>
+      </div>
+    </div>
+
+    <ul class="glist">
+      <li class="g" data-g="one"><b>☝️</b><span>가리키기</span><em>검지로 이동</em></li>
+      <li class="g" data-g="fist"><b>✊</b><span>누르기</span><em>가리킨 뒤 주먹</em></li>
+      <li class="g" data-g="palm"><b>✋</b><span>넘기기</span><em>손바닥 좌우로</em></li>
+      <li class="g" data-g="like"><b>👍</b><span>다음 단계</span><em>0.7초 유지</em></li>
+      <li class="g" data-g="dislike"><b>👎</b><span>이전</span><em>0.7초 유지</em></li>
+      <li class="g" data-g="peace"><b>✌️</b><span>처음으로</span><em>0.7초 유지</em></li>
+    </ul>
+  </aside>
+</div>
+
+<!-- 폰 카메라 모드 시작 화면 (링크로 다른 기기에서 열었을 때만) -->
+<div class="cam-start" id="cam-start">
+  <div class="cam-start-box">
+    <div class="cam-start-icon">📷</div>
+    <h2>내 휴대폰 카메라로 주문해 보세요</h2>
+    <p>앞 카메라에 손동작을 보여 주면 화면이 움직여요.<br>
+       휴대폰을 세워 두고 <b>가로 화면</b>으로 쓰면 편해요.</p>
+    <button class="cam-start-btn" id="cam-start-btn">카메라 켜고 시작</button>
+    <p class="cam-start-msg" id="cam-start-msg">카메라 영상은 손동작 인식에만 쓰고 저장하지 않아요.</p>
   </div>
+</div>
 
-  <div class="preview" id="preview">
-    <img id="preview-img" alt="카메라 미리보기">
-    <video id="preview-cam" playsinline muted autoplay></video>
-    <div class="preview-label">카메라 · <span id="preview-stats">-</span></div>
-  </div>
+<!-- 손 커서 -->
+<div class="cursor" id="cursor"><svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring" id="dwell-ring" cx="32" cy="32" r="26"/></svg><div class="cursor-dot"></div></div>
 
-  <!-- 커서 / 유지 게이지 / 알림 -->
-  <div class="cursor" id="cursor"><svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring" id="dwell-ring" cx="32" cy="32" r="26"/></svg><div class="cursor-dot"></div></div>
-  <div class="hold" id="hold"><div class="hold-icon" id="hold-icon"></div><div class="hold-bar"><i id="hold-fill"></i></div></div>
-  <div class="toast" id="toast"></div>
-
-  <script src="app.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import math
 from collections import Counter, deque
 from dataclasses import dataclass, field
 from typing import Deque, List, Optional, Tuple
@@ -68,6 +69,11 @@ class HandPose:
         self.kpts = tuple((float(x), float(y), float(c)) for x, y, c in self.kpts)
 
 
+def _center_dist(a: Tuple[float, float, float, float], b: Tuple[float, float, float, float]) -> float:
+    """두 박스 중심 사이 거리 (정규화 좌표)."""
+    return math.hypot((a[0] + a[2] - b[0] - b[2]) / 2, (a[1] + a[3] - b[1] - b[3]) / 2)
+
+
 def iou(a: Tuple[float, float, float, float], b: Tuple[float, float, float, float]) -> float:
     """두 박스의 겹침 정도 (Intersection over Union, 0~1)."""
     ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
@@ -95,6 +101,8 @@ class GestureConfig:
     pose_cursor_range: Tuple[float, float] = (0.25, 0.25)  # 검지 끝으로 움직일 때 (손가락 움직임은 작으므로 더 민감)
     curl_shrink: float = 0.12        # 최근 박스 높이보다 이만큼(12%) 줄면 '손가락 접는 중' → 커서 멈춤
     curl_window_s: float = 0.35      # 위 비교에 쓰는 최근 구간
+    track_lock: bool = True          # 처음 잡은 손(조작하는 사람)만 계속 따라감, 다른 손은 무시
+    track_max_jump: float = 0.25     # 장면 사이 손 중심이 이보다 멀리 가면 다른 손으로 봄 (화면 비율)
     click_min_shrink: float = 0.15   # 클릭 조건: 주먹 박스 높이가 가리킬 때보다 15% 이상 작아야 함 (0 = 끔)
     #   검지를 카메라 쪽으로 눕혀 가리키면 모델이 주먹으로 착각하기도 하는데, 그때는 박스 크기가 그대로라 걸러짐  # hand 모드: 카메라 화면의 이 폭·높이 = 화면 전체
     use_pose_tip: bool = True        # 포즈 모델이 있으면 검지 끝(8번 점)으로 커서 이동
@@ -155,7 +163,9 @@ class GestureInterpreter:
         self._offset: Optional[Tuple[float, float]] = None   # 기준점에서 얼마나 떨어졌는지 (범위 단위)
         self._heights: Deque[Tuple[float, float]] = deque(maxlen=30)
         self._pointer_heights: Deque[Tuple[float, float]] = deque(maxlen=60)  # 가리키던 때 박스 높이 기록
-        self.cursor_source = "box"   # 커서를 무엇으로 움직였는지: finger(검지 끝) / box(손 박스)
+        self.cursor_source = "box"
+        self.active_box: Optional[Tuple[float, float, float, float]] = None  # 지금 따라가는 손 (화면 표시용)
+        self._lock_box: Tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)   # 커서를 무엇으로 움직였는지: finger(검지 끝) / box(손 박스)
 
     # ------------------------------------------------------------------ 공개 API
     def update(self, detections: List[Detection], t: float,
@@ -164,7 +174,8 @@ class GestureInterpreter:
         반환: 이번 프레임에 발생한 이벤트들."""
         events: List[KioskEvent] = []
         self._poses = poses or []
-        hand = self.select_active_hand(detections)
+        hand = self.select_active_hand(detections, t)
+        self.active_box = hand.box if hand is not None else None
 
         if hand is None:
             self._votes.append("none")
@@ -228,21 +239,40 @@ class GestureInterpreter:
             events.append(hold_evt)
         return events
 
-    def select_active_hand(self, detections: List[Detection]) -> Optional[Detection]:
-        """신뢰도·크기 조건을 통과한 손 중 가장 큰 것(가장 가까운 사용자).
+    def select_active_hand(self, detections: List[Detection],
+                           t: Optional[float] = None) -> Optional[Detection]:
+        """조작하는 사람의 손 1개 고르기.
 
-        같은 손에 클래스만 다른 박스가 겹쳐 나오는 경우가 있음 (예: palm 0.45 + like 0.44,
-        손 모양이 바뀌는 순간에 특히 많음). 크기만 보면 매 프레임 라벨이 바뀌어 깜빡이므로,
-        가장 큰 손과 많이 겹치는(IoU ≥ same_hand_iou) 박스들 중에서는 신뢰도가 가장 높은 것을 고른다.
+        1) 신뢰도·크기 조건을 통과한 손만 (멀리 지나가는 사람의 작은 손 제외)
+        2) 잠금(track_lock): 이미 따라가는 손이 있으면 **직전 위치 근처의 손만** 고른다.
+           뒤에 다른 사람 손이 더 크게 잡혀도 커서가 넘어가지 않음. 조작하던 손이 lost_after_s 동안
+           안 보이면(손을 내림) 잠금을 풀고 새로 잡는다 — 이때는 ☝️ 검지를 든 손 우선, 없으면 가장 큰 손.
+        3) 같은 손에 클래스만 다른 박스가 겹쳐 나오는 경우(예: palm 0.45 + like 0.44, 손 모양이 바뀌는 순간)는
+           그 손과 많이 겹치는(IoU ≥ same_hand_iou) 박스 중 신뢰도가 가장 높은 것을 고른다 (라벨 깜빡임 방지).
         """
         cands = [d for d in detections
                  if d.conf >= self.cfg.min_conf and d.area >= self.cfg.min_hand_area
                  and d.label != "no_gesture"]
         if not cands:
             return None
-        biggest = max(cands, key=lambda d: d.area)
-        same_hand = [d for d in cands if iou(d.box, biggest.box) >= self.cfg.same_hand_iou]
-        return max(same_hand, key=lambda d: d.conf)
+        # 마지막으로 내 손을 본 지 lost_after_s 가 안 지났으면 잠금 유지 (한두 장면 놓쳐도 다른 손으로 안 넘어감)
+        locked = (self.cfg.track_lock and t is not None and self._last_seen_t is not None
+                  and t - self._last_seen_t < self.cfg.lost_after_s)
+        if locked:
+            prev = self._lock_box
+            near = [d for d in cands if _center_dist(d.box, prev) <= self.cfg.track_max_jump
+                    or iou(d.box, prev) > 0]
+            if not near:
+                return None          # 내 손이 잠깐 안 보임 → 다른 사람 손으로 넘어가지 않고 기다림
+            anchor = min(near, key=lambda d: _center_dist(d.box, prev))
+        else:
+            # 새로 잡을 때는 ☝️ 검지를 든 손 우선 (키오스크를 쓰려는 사람은 검지를 들고 시작) → 없으면 가장 큰 손
+            pointers = [d for d in cands if d.label in self.cfg.pointer_labels]
+            anchor = max(pointers or cands, key=lambda d: d.area)
+        same_hand = [d for d in cands if iou(d.box, anchor.box) >= self.cfg.same_hand_iou]
+        hand = max(same_hand, key=lambda d: d.conf)
+        self._lock_box = hand.box
+        return hand
 
     # ------------------------------------------------------------------ 내부 로직
     def _vote(self) -> Optional[str]:

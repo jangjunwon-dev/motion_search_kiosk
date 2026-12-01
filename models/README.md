@@ -15,7 +15,7 @@
 | `gesture_yolo26n.pt` | yolo26n.pt | `hagrid_v1` | | | | | | | 🅐 성민수 |
 | `gesture_yolo26s.pt` | yolo26s.pt | `hagrid_v1` | | | | | | | 🅐 성민수 |
 | `gesture_rfdetr_base.pth` | RF-DETR Base | `hagrid_v1` (COCO) | | | | | | | 🅐 성민수 |
-| `hand_pose_yolo26n.pt` (포즈, 손 21점) | yolo26n-pose.pt | Ultralytics Hand Keypoints | | box / pose: | box / pose: | | | | |
+| `hand_pose_yolo26n.pt` (포즈, 손 21점) | yolo26n-pose.pt | Ultralytics Hand Keypoints (val 7,847장) | 30 / 640 | box 0.987 / pose 0.911 | box 0.881 / pose 0.766 | | 5.3 (Colab T4, 추론만) | 2026-12-01 | 🅑 장준원 |
 
 측정 방법: `training/evaluate.py` (mAP: test split, 지연: `kiosk/detector.py` 래퍼로 동일 이미지 200장)
 

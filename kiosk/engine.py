@@ -21,9 +21,11 @@ from .gestures import Detection, GestureInterpreter, HandPose
 
 EventCallback = Callable[[dict], None]
 
-def overlay(dets: List[Detection], poses: List[HandPose]) -> dict:
-    """화면에 그릴 손 정보. boxes: [이름, 신뢰도, x1, y1, x2, y2], kpts: 손마다 [[x, y, 신뢰도] × 21]."""
+def overlay(dets: List[Detection], poses: List[HandPose], active=None) -> dict:
+    """화면에 그릴 손 정보. boxes: [이름, 신뢰도, x1, y1, x2, y2], kpts: 손마다 [[x, y, 신뢰도] × 21],
+    active: 지금 조작 중인 손 박스 [x1, y1, x2, y2] (다른 손은 화면에서 '무시'로 흐리게)."""
     return {
+        "active": [round(v, 3) for v in active] if active else None,
         "boxes": [[d.label, round(d.conf, 2), *(round(v, 3) for v in d.box)] for d in dets],
         "kpts": [[[round(x, 3), round(y, 3), round(c, 2)] for x, y, c in p.kpts] for p in poses],
     }
@@ -70,7 +72,7 @@ class KioskEngine:
             "pose": self.pose is not None,
             "cursor_source": self.interpreter.cursor_source,
             # 화면의 카메라 창에 손 효과를 그리기 위한 값 (좌표 0~1, 카메라 원본 기준)
-            **overlay(self.last_detections, self.last_poses),
+            **overlay(self.last_detections, self.last_poses, self.interpreter.active_box),
         }
 
     def latest_jpeg(self) -> Optional[bytes]:

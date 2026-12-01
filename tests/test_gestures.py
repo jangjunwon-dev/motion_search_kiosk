@@ -303,3 +303,52 @@ def test_평소_박스_흔들림은_멈추지_않음():
         g.update([Detection("one", 0.9, (0.4, 0.30, 0.6, 0.80))], i / 30)
     ev = g.update([Detection("one", 0.9, (0.4, 0.33, 0.6, 0.80))], 6 / 30)  # 높이 6% 변화
     assert [e for e in ev if e.type == "cursor"]
+
+
+# ---------------------------------------------------------------- 여러 손: 조작하는 손 잠금
+def test_뒤에서_더_큰_손이_나와도_내_손을_계속_따라감():
+    gi = GestureInterpreter()
+    mine = hand("one", cx=0.5, cy=0.5, size=0.2)
+    feed(gi, [[mine]] * 5)
+    other = hand("palm", cx=0.15, cy=0.3, size=0.3)        # 다른 사람 손이 더 크게 등장
+    ev, _ = feed(gi, [[mine, other]] * 5, t0=5 * DT)
+    assert gi.active_box == mine.box
+    assert "swipe" not in types(ev)
+
+
+def test_내_손이_잠깐_안_보여도_다른_손으로_안_넘어감():
+    gi = GestureInterpreter()
+    mine = hand("one", cx=0.5, cy=0.5)
+    other = hand("one", cx=0.15, cy=0.3, size=0.3)
+    _, t = feed(gi, [[mine]] * 5)
+    _, t = feed(gi, [[other]] * 6, t0=t)                      # 0.2초 동안 다른 손만 보임
+    assert gi.active_box is None                              # 다른 손을 잡지 않고 기다림
+    _, t = feed(gi, [[mine, other]], t0=t)
+    assert gi.active_box == mine.box
+
+
+def test_손을_내리면_잠금이_풀려_다음_사람_손을_잡음():
+    gi = GestureInterpreter()
+    mine = hand("one", cx=0.5, cy=0.5)
+    other = hand("one", cx=0.15, cy=0.3, size=0.3)
+    _, t = feed(gi, [[mine]] * 5)
+    _, t = feed(gi, [[]] * 35, t0=t)                          # 1초 넘게 손 없음 → 잠금 해제
+    feed(gi, [[other]], t0=t)
+    assert gi.active_box == other.box
+
+
+def test_내_손이_움직여도_따라감():
+    gi = GestureInterpreter()
+    frames = [[hand("one", cx=0.3 + 0.02 * i, cy=0.5), hand("palm", cx=0.85, cy=0.2, size=0.3)]
+              for i in range(20)]                             # 손을 천천히 오른쪽으로
+    feed(gi, [[hand("one", cx=0.3, cy=0.5)]] * 3)
+    feed(gi, frames, t0=3 * DT)
+    assert abs((gi.active_box[0] + gi.active_box[2]) / 2 - (0.3 + 0.02 * 19)) < 1e-6
+
+
+def test_처음에는_검지를_든_손을_먼저_잡음():
+    gi = GestureInterpreter()
+    mine = hand("one", cx=0.5, cy=0.5, size=0.15)
+    other = hand("palm", cx=0.85, cy=0.3, size=0.3)           # 뒤 사람 손이 더 크게 먼저 보여도
+    feed(gi, [[mine, other]] * 3)
+    assert gi.active_box == mine.box

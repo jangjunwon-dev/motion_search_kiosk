@@ -153,7 +153,7 @@ def create_app(cfg: dict, engine: Optional[KioskEngine] = None) -> FastAPI:
                     "remote": True, "fps": round(fps, 1), "latency_ms": round(ms, 1),
                     "hands": len(dets), "gesture": interp.stable_gesture,
                     "pose": engine.pose is not None, "cursor_source": interp.cursor_source,
-                    **overlay(dets, poses),  # 폰 카메라 창에 그릴 손 박스·관절점
+                    **overlay(dets, poses, interp.active_box),  # 폰 카메라 창에 그릴 손 박스·관절점
                 }, ensure_ascii=False, default=float))
         except (WebSocketDisconnect, RuntimeError):
             pass

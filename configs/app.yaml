@@ -28,12 +28,14 @@ pose:
   enabled: true
   model_path: models/hand_pose_yolo26n.pt   # training/train_hand_pose.py 결과
   conf: 0.4
-  imgsz: 480          # 640 보다 빠름 (박스 탐지와 둘 다 돌리므로)
+  imgsz: 640          # 학습한 크기와 같게 (느리면 480 으로 — 정확도 조금 낮아짐)
   device: null
 
 gesture:
   min_conf: 0.5
   min_hand_area: 0.004      # 화면의 0.4% 미만 손은 무시 (멀리 지나가는 사람)
+  track_lock: true          # 처음 잡은 손만 계속 따라감 (뒤에 있는 사람 손 무시), 손을 1초 내리면 풀림
+  track_max_jump: 0.25      # 장면 사이 손 중심이 이보다 멀리 가면 다른 손으로 봄
   vote_window: 5
   vote_min: 3
   cursor_alpha: 0.6         # 서버 쪽 1차 평활화 (화면에서 One Euro 필터로 한 번 더 다듬으므로 가볍게)

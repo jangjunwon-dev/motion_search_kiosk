@@ -12,7 +12,8 @@
   --line: #e4e4e4;
   --panel: #4b4b4d;
   --cam-w: 360px;
-  font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Yu Gothic UI", "Meiryo",
+    "Hiragino Sans", system-ui, sans-serif;  /* 일본어 화면은 일본어 글꼴로 */
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -34,7 +35,9 @@ button { font-family: inherit; cursor: none; border: 0; background: none; color:
 .ktop { display: flex; align-items: center; gap: 3cqw; height: 6.6cqw; padding: 0 3cqw; background: #1c1c1e; color: #fff; }
 .home-btn { font-size: 2.6cqw; font-weight: 800; padding: 1cqw 1.6cqw; border-radius: 1cqw; }
 .timer { font-size: 2.6cqw; font-weight: 800; font-variant-numeric: tabular-nums; }
-.ktop-note { margin-left: auto; font-size: 1.9cqw; opacity: .7; }
+.lang-btn { font-size: 2.2cqw; font-weight: 800; padding: 0.8cqw 1.6cqw; border-radius: 99cqw;
+  border: 0.25cqw solid rgba(255, 255, 255, .5); }
+.ktop-note { margin-left: auto; font-size: 1.8cqw; opacity: .75; text-align: right; line-height: 1.25; }
 .steps { display: flex; justify-content: space-between; padding: 1.6cqw 2.4cqw 0; border-bottom: 1px solid var(--line); }
 .step { display: flex; align-items: center; gap: 1cqw; padding-bottom: 1.4cqw; font-size: 2cqw; color: #9a9a9a;
   border-bottom: 0.5cqw solid transparent; }
@@ -85,12 +88,14 @@ button { font-family: inherit; cursor: none; border: 0; background: none; color:
 .place-row { display: flex; gap: 4cqw; }
 .place-card { width: 31cqw; height: 36cqw; border-radius: 2.4cqw; background: #fff; border: 0.3cqw solid #e2e2e2;
   box-shadow: 0 0.6cqw 2cqw rgba(0, 0, 0, .08); display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 2cqw; font-size: 4cqw; font-weight: 900; }
+  justify-content: center; gap: 2cqw; font-size: 4cqw; font-weight: 900; padding: 0 1.4cqw; text-align: center; line-height: 1.2; }
+html[lang="en"] .place-card, html[lang="ja"] .place-card { font-size: 3.2cqw; }  /* 번역 문구가 길어서 */
 .pc-icon { font-size: 12cqw; line-height: 1; }
 .place-hint { margin: 0; text-align: center; font-size: 2.3cqw; color: var(--muted); line-height: 1.6; }
 .lang { display: flex; justify-content: center; gap: 1.6cqw; padding: 0 0 4cqw; }
-.lang span { font-size: 2cqw; padding: 1.6cqw 2.6cqw; border: 1px solid #d4d4d4; border-radius: 1cqw; color: #666; }
-.lang span.on { background: var(--red); border-color: var(--red); color: #fff; font-weight: 800; }
+.lang button { font-size: 2.6cqw; padding: 1.8cqw 3.4cqw; border: 0.25cqw solid #d4d4d4; border-radius: 1.2cqw; color: #555;
+  background: #fff; font-weight: 700; }
+.lang button.on { background: var(--red); border-color: var(--red); color: #fff; font-weight: 900; }
 
 /* ---------- ② 메뉴선택 ---------- */
 .menu-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 19cqw 1fr; background: #f1f1f3; }
@@ -99,6 +104,8 @@ button { font-family: inherit; cursor: none; border: 0; background: none; color:
   border-radius: 1.4cqw 0 0 1.4cqw; background: #fff; font-size: 2.6cqw; font-weight: 700; color: #444; }
 .rail-btn .ri { font-size: 3.8cqw; }
 .rail-btn.on { background: var(--red); color: #fff; font-weight: 900; height: 14cqw; }
+html[lang="en"] .rail-btn, html[lang="ja"] .rail-btn { font-size: 2.2cqw; gap: 0.6cqw; padding: 0 1cqw; white-space: nowrap; }
+html[lang="en"] .rail-btn .ri, html[lang="ja"] .rail-btn .ri { font-size: 3.2cqw; }
 .grid-wrap { min-height: 0; padding: 1.6cqw; display: flex; flex-direction: column; background: #fff; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: min-content; gap: 1.6cqw; align-content: start; }
 .grid.slide-left { animation: slideL .3s ease; }

@@ -1,5 +1,5 @@
 {
-  "_comment": "롯데리아 메뉴로 만든 비접촉 주문 키오스크 — 수업용 데모이며 롯데리아와 무관. 버거 가격은 source 의 공개 가격 조사 기준(매장·시기별로 다를 수 있음), 사이드·음료 가격은 확인 못 한 예시. 세트 = 버거 + 포테이토 + 콜라.",
+  "_comment": "롯데리아 메뉴로 만든 비접촉 주문 키오스크 — 수업용 데모이며 롯데리아와 무관. 버거 가격은 source 의 공개 가격 조사 기준(매장·시기별로 다를 수 있음), 사이드·음료 가격은 확인 못 한 예시. 세트 = 버거 + 포테이토 + 콜라. 영어(en)·일본어(ja)는 i18n 안에 (화면 표시용 번역, 메뉴 이름은 뜻을 살린 번역).",
   "title": "롯데리아 메뉴 비접촉 주문",
   "subtitle": "화면을 만지지 않고 손동작으로 주문하세요 · 수업용 데모 (롯데리아와 무관)",
   "set_desc": "세트 = 버거 + 포테이토 + 콜라",
@@ -22,7 +22,27 @@
             "인기",
             "불고기"
           ],
-          "source": "한국물가정보 생활물가(패스트푸드) — 롯데리아 단품·세트 가격 (2026-11 확인)"
+          "source": "한국물가정보 생활물가(패스트푸드) — 롯데리아 단품·세트 가격 (2026-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Bulgogi Burger",
+              "subtitle": "Single ₩5,100 · Set ₩7,500",
+              "body": "Burger with a bulgogi (Korean marinated beef) patty. Set comes with fries + cola.",
+              "tags": [
+                "Popular",
+                "Bulgogi"
+              ]
+            },
+            "ja": {
+              "title": "プルコギバーガー",
+              "subtitle": "単品 5,100ウォン・セット 7,500ウォン",
+              "body": "プルコギ（韓国風甘辛焼肉）パティのバーガー。セットはポテト + コーラ付き。",
+              "tags": [
+                "人気",
+                "プルコギ"
+              ]
+            }
+          }
         },
         {
           "id": "shrimp",
@@ -36,7 +56,27 @@
             "인기",
             "새우"
           ],
-          "source": "한국물가정보 생활물가(패스트푸드) — 롯데리아 단품·세트 가격 (2026-11 확인)"
+          "source": "한국물가정보 생활물가(패스트푸드) — 롯데리아 단품·세트 가격 (2026-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Shrimp Burger",
+              "subtitle": "Single ₩5,100 · Set ₩7,500",
+              "body": "Burger with a shrimp patty. Set comes with fries + cola.",
+              "tags": [
+                "Popular",
+                "Shrimp"
+              ]
+            },
+            "ja": {
+              "title": "エビバーガー",
+              "subtitle": "単品 5,100ウォン・セット 7,500ウォン",
+              "body": "エビのパティのバーガー。セットはポテト + コーラ付き。",
+              "tags": [
+                "人気",
+                "エビ"
+              ]
+            }
+          }
         },
         {
           "id": "teri",
@@ -49,7 +89,25 @@
           "tags": [
             "가성비"
           ],
-          "source": "한국물가정보 생활물가(패스트푸드) — 롯데리아 단품·세트 가격 (2026-11 확인)"
+          "source": "한국물가정보 생활물가(패스트푸드) — 롯데리아 단품·세트 가격 (2026-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Teri Burger",
+              "subtitle": "Single ₩3,800 · Set ₩6,300",
+              "body": "Small, light burger with teriyaki sauce. Set comes with fries + cola.",
+              "tags": [
+                "Best value"
+              ]
+            },
+            "ja": {
+              "title": "テリバーガー",
+              "subtitle": "単品 3,800ウォン・セット 6,300ウォン",
+              "body": "小さめで軽い照り焼きソースのバーガー。セットはポテト + コーラ付き。",
+              "tags": [
+                "お手頃"
+              ]
+            }
+          }
         },
         {
           "id": "hanwoo",
@@ -62,7 +120,25 @@
           "tags": [
             "프리미엄"
           ],
-          "source": "한국물가정보 생활물가(패스트푸드) — 롯데리아 단품·세트 가격 (2026-11 확인)"
+          "source": "한국물가정보 생활물가(패스트푸드) — 롯데리아 단품·세트 가격 (2026-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Hanwoo Bulgogi Burger",
+              "subtitle": "Single ₩9,200 · Set ₩11,200",
+              "body": "Bulgogi burger made with a Hanwoo (Korean beef) patty. Set comes with fries + cola.",
+              "tags": [
+                "Premium"
+              ]
+            },
+            "ja": {
+              "title": "韓牛プルコギバーガー",
+              "subtitle": "単品 9,200ウォン・セット 11,200ウォン",
+              "body": "韓牛パティを使ったプルコギバーガー。セットはポテト + コーラ付き。",
+              "tags": [
+                "プレミアム"
+              ]
+            }
+          }
         },
         {
           "id": "bibim",
@@ -76,7 +152,27 @@
             "라이스",
             "전주"
           ],
-          "source": "나무위키 '롯데리아/메뉴' 가격표 (2026-11 확인)"
+          "source": "나무위키 '롯데리아/메뉴' 가격표 (2026-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Jeonju Bibim Rice Burger",
+              "subtitle": "Single ₩7,500 · Set ₩9,500",
+              "body": "Bibimbap-style burger with buns made of rice. Set comes with fries + cola.",
+              "tags": [
+                "Rice",
+                "Jeonju"
+              ]
+            },
+            "ja": {
+              "title": "全州ビビンライスバーガー",
+              "subtitle": "単品 7,500ウォン・セット 9,500ウォン",
+              "body": "ごはんで作ったバンズのビビンバ風バーガー。セットはポテト + コーラ付き。",
+              "tags": [
+                "ライス",
+                "全州"
+              ]
+            }
+          }
         },
         {
           "id": "teri_double",
@@ -89,9 +185,37 @@
           "tags": [
             "더블"
           ],
-          "source": "나무위키 '롯데리아/메뉴' 가격표 (2026-11 확인)"
+          "source": "나무위키 '롯데리아/메뉴' 가격표 (2026-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Double Teri Burger",
+              "subtitle": "Single ₩5,200 · Set ₩7,600",
+              "body": "Teri Burger with two patties. Set comes with fries + cola.",
+              "tags": [
+                "Double"
+              ]
+            },
+            "ja": {
+              "title": "テリバーガー ダブル",
+              "subtitle": "単品 5,200ウォン・セット 7,600ウォン",
+              "body": "テリバーガーのパティを2枚に。セットはポテト + コーラ付き。",
+              "tags": [
+                "ダブル"
+              ]
+            }
+          }
         }
-      ]
+      ],
+      "i18n": {
+        "en": {
+          "name": "Burgers",
+          "desc": "Single · Set"
+        },
+        "ja": {
+          "name": "バーガー",
+          "desc": "単品・セット"
+        }
+      }
     },
     {
       "id": "side",
@@ -108,7 +232,25 @@
           "price": 2000,
           "tags": [
             "감자"
-          ]
+          ],
+          "i18n": {
+            "en": {
+              "title": "French Fries",
+              "subtitle": "₩2,000 (sample price)",
+              "body": "Crispy fried potatoes. (sample)",
+              "tags": [
+                "Potato"
+              ]
+            },
+            "ja": {
+              "title": "ポテト",
+              "subtitle": "2,000ウォン（参考価格）",
+              "body": "カリッと揚げたポテト。（例）",
+              "tags": [
+                "ポテト"
+              ]
+            }
+          }
         },
         {
           "id": "seasoned_potato",
@@ -119,7 +261,25 @@
           "price": 2500,
           "tags": [
             "감자"
-          ]
+          ],
+          "i18n": {
+            "en": {
+              "title": "Seasoned Fries",
+              "subtitle": "₩2,500 (sample price)",
+              "body": "Shake the fries with seasoning powder. (sample)",
+              "tags": [
+                "Potato"
+              ]
+            },
+            "ja": {
+              "title": "シーズニングポテト",
+              "subtitle": "2,500ウォン（参考価格）",
+              "body": "シーズニングをかけて振って食べるポテト。（例）",
+              "tags": [
+                "ポテト"
+              ]
+            }
+          }
         },
         {
           "id": "cheese_stick",
@@ -130,7 +290,25 @@
           "price": 2200,
           "tags": [
             "치즈"
-          ]
+          ],
+          "i18n": {
+            "en": {
+              "title": "Cheese Sticks",
+              "subtitle": "₩2,200 (sample price)",
+              "body": "Fried sticks with stretchy cheese inside. (sample)",
+              "tags": [
+                "Cheese"
+              ]
+            },
+            "ja": {
+              "title": "チーズスティック",
+              "subtitle": "2,200ウォン（参考価格）",
+              "body": "中のチーズがのびる揚げスティック。（例）",
+              "tags": [
+                "チーズ"
+              ]
+            }
+          }
         },
         {
           "id": "soft_cone",
@@ -141,9 +319,37 @@
           "price": 1100,
           "tags": [
             "디저트"
-          ]
+          ],
+          "i18n": {
+            "en": {
+              "title": "Soft Cone",
+              "subtitle": "₩1,100 (sample price)",
+              "body": "Vanilla soft-serve ice cream. (sample)",
+              "tags": [
+                "Dessert"
+              ]
+            },
+            "ja": {
+              "title": "ソフトコーン",
+              "subtitle": "1,100ウォン（参考価格）",
+              "body": "バニラのソフトクリーム。（例）",
+              "tags": [
+                "デザート"
+              ]
+            }
+          }
         }
-      ]
+      ],
+      "i18n": {
+        "en": {
+          "name": "Sides",
+          "desc": "Fries · Cheese sticks"
+        },
+        "ja": {
+          "name": "サイド",
+          "desc": "ポテト・チーズスティック"
+        }
+      }
     },
     {
       "id": "drink",
@@ -160,7 +366,25 @@
           "price": 2000,
           "tags": [
             "탄산"
-          ]
+          ],
+          "i18n": {
+            "en": {
+              "title": "Cola",
+              "subtitle": "₩2,000 (sample price)",
+              "body": "Soft drink (sample)",
+              "tags": [
+                "Soda"
+              ]
+            },
+            "ja": {
+              "title": "コーラ",
+              "subtitle": "2,000ウォン（参考価格）",
+              "body": "炭酸飲料（例）",
+              "tags": [
+                "炭酸"
+              ]
+            }
+          }
         },
         {
           "id": "cider",
@@ -171,7 +395,25 @@
           "price": 2000,
           "tags": [
             "탄산"
-          ]
+          ],
+          "i18n": {
+            "en": {
+              "title": "Lemon-Lime Soda",
+              "subtitle": "₩2,000 (sample price)",
+              "body": "Soft drink (sample)",
+              "tags": [
+                "Soda"
+              ]
+            },
+            "ja": {
+              "title": "サイダー",
+              "subtitle": "2,000ウォン（参考価格）",
+              "body": "炭酸飲料（例）",
+              "tags": [
+                "炭酸"
+              ]
+            }
+          }
         },
         {
           "id": "americano",
@@ -182,9 +424,37 @@
           "price": 2500,
           "tags": [
             "커피"
-          ]
+          ],
+          "i18n": {
+            "en": {
+              "title": "Americano",
+              "subtitle": "₩2,500 (sample price)",
+              "body": "Hot coffee (sample)",
+              "tags": [
+                "Coffee"
+              ]
+            },
+            "ja": {
+              "title": "アメリカーノ",
+              "subtitle": "2,500ウォン（参考価格）",
+              "body": "ホットコーヒー（例）",
+              "tags": [
+                "コーヒー"
+              ]
+            }
+          }
         }
-      ]
+      ],
+      "i18n": {
+        "en": {
+          "name": "Drinks",
+          "desc": "Soda · Coffee"
+        },
+        "ja": {
+          "name": "ドリンク",
+          "desc": "炭酸・コーヒー"
+        }
+      }
     },
     {
       "id": "help",
@@ -194,41 +464,119 @@
       "items": [
         {
           "title": "☝️ 가리키기",
-          "subtitle": "검지를 펴서 커서 이동",
-          "body": "검지만 펴고 화면 쪽으로 손을 들면 커서가 따라옵니다.",
+          "subtitle": "검지를 위로 세워 펴고",
+          "body": "검지를 위로 세워 들면 커서가 따라옵니다. 손가락만 조금 움직여도 돼요.",
           "tags": [
             "커서"
           ],
-          "action": "알겠어요"
+          "action": "알겠어요",
+          "i18n": {
+            "en": {
+              "title": "☝️ Point",
+              "subtitle": "Raise your index finger",
+              "body": "Hold your index finger up and the cursor follows. Small finger movements are enough.",
+              "action": "Got it"
+            },
+            "ja": {
+              "title": "☝️ さす",
+              "subtitle": "人さし指を上に立てる",
+              "body": "人さし指を上に立てるとカーソルがついてきます。指を少し動かすだけでOK。",
+              "action": "わかりました"
+            }
+          }
         },
         {
           "title": "✊ 선택",
           "subtitle": "가리킨 뒤 주먹 쥐기",
-          "body": "버튼 위에서 주먹을 쥐면 클릭됩니다. 가만히 1.5초 가리켜도 선택됩니다.",
+          "body": "버튼을 가리킨 채로 주먹을 쥐면 눌립니다. 가리키기만 해서는 눌리지 않아요.",
           "tags": [
             "클릭"
           ],
-          "action": "알겠어요"
+          "action": "알겠어요",
+          "i18n": {
+            "en": {
+              "title": "✊ Select",
+              "subtitle": "Point, then make a fist",
+              "body": "Make a fist while pointing at a button to press it. Pointing alone does not press.",
+              "action": "Got it"
+            },
+            "ja": {
+              "title": "✊ 選ぶ",
+              "subtitle": "さしてからグー",
+              "body": "ボタンをさしたままグーにすると押せます。さすだけでは押されません。",
+              "action": "わかりました"
+            }
+          }
         },
         {
           "title": "✋ 넘기기",
           "subtitle": "손바닥을 좌우로 쓸기",
-          "body": "손바닥을 펴고 옆으로 쓸면 다음/이전 페이지로 넘어갑니다.",
+          "body": "손바닥을 펴고 옆으로 쓸면 다음/이전 메뉴 종류로 넘어갑니다.",
           "tags": [
             "스와이프"
           ],
-          "action": "알겠어요"
+          "action": "알겠어요",
+          "i18n": {
+            "en": {
+              "title": "✋ Swipe",
+              "subtitle": "Swipe your palm sideways",
+              "body": "Open your palm and swipe sideways to go to the next/previous menu category.",
+              "action": "Got it"
+            },
+            "ja": {
+              "title": "✋ めくる",
+              "subtitle": "手のひらを左右に払う",
+              "body": "手のひらを広げて横に払うと、次／前のメニューの種類に移ります。",
+              "action": "わかりました"
+            }
+          }
         },
         {
-          "title": "👍 확인 · 👎 뒤로 · ✌️ 처음",
-          "subtitle": "잠깐 유지하기",
-          "body": "엄지 위 = 확인, 엄지 아래 = 뒤로, 브이 = 처음 화면.",
+          "title": "👍 다음 · 👎 이전 · ✌️ 처음",
+          "subtitle": "0.7초 유지하기",
+          "body": "엄지 위 = 다음 단계, 엄지 아래 = 이전, 브이 = 처음 화면(주문 취소).",
           "tags": [
             "명령"
           ],
-          "action": "알겠어요"
+          "action": "알겠어요",
+          "i18n": {
+            "en": {
+              "title": "👍 Next · 👎 Back · ✌️ Start",
+              "subtitle": "Hold for 0.7 s",
+              "body": "Thumbs up = next step, thumbs down = back, V sign = start screen (cancel order).",
+              "action": "Got it"
+            },
+            "ja": {
+              "title": "👍 次へ · 👎 戻る · ✌️ 最初",
+              "subtitle": "0.7秒キープ",
+              "body": "親指上 = 次へ、親指下 = 戻る、ピース = 最初の画面（注文取り消し）。",
+              "action": "わかりました"
+            }
+          }
         }
-      ]
+      ],
+      "i18n": {
+        "en": {
+          "name": "Help",
+          "desc": "How to use hand gestures"
+        },
+        "ja": {
+          "name": "使い方",
+          "desc": "手のジェスチャーの使い方"
+        }
+      }
     }
-  ]
+  ],
+  "i18n": {
+    "en": {
+      "title": "Touch-Free Lotteria Menu Order",
+      "subtitle": "Order with hand gestures — no need to touch the screen · Class demo (not affiliated with Lotteria)",
+      "set_desc": "Set = burger + fries + cola"
+    },
+    "ja": {
+      "title": "ロッテリア メニュー 非接触注文",
+      "subtitle": "画面にさわらず、手のジェスチャーで注文できます · 授業用デモ（ロッテリアとは無関係）",
+      "set_desc": "セット = バーガー + ポテト + コーラ"
+    }
+  }
 }

@@ -94,7 +94,9 @@ class GestureConfig:
     cursor_range: Tuple[float, float] = (0.40, 0.40)
     pose_cursor_range: Tuple[float, float] = (0.25, 0.25)  # 검지 끝으로 움직일 때 (손가락 움직임은 작으므로 더 민감)
     curl_shrink: float = 0.12        # 최근 박스 높이보다 이만큼(12%) 줄면 '손가락 접는 중' → 커서 멈춤
-    curl_window_s: float = 0.35      # 위 비교에 쓰는 최근 구간  # hand 모드: 카메라 화면의 이 폭·높이 = 화면 전체
+    curl_window_s: float = 0.35      # 위 비교에 쓰는 최근 구간
+    click_min_shrink: float = 0.15   # 클릭 조건: 주먹 박스 높이가 가리킬 때보다 15% 이상 작아야 함 (0 = 끔)
+    #   검지를 카메라 쪽으로 눕혀 가리키면 모델이 주먹으로 착각하기도 하는데, 그때는 박스 크기가 그대로라 걸러짐  # hand 모드: 카메라 화면의 이 폭·높이 = 화면 전체
     use_pose_tip: bool = True        # 포즈 모델이 있으면 검지 끝(8번 점)으로 커서 이동
     pose_kpt_conf: float = 0.5       # 검지 끝 점 신뢰도가 이보다 낮으면 박스로 대신
     pose_match_iou: float = 0.3      # 포즈 손 박스와 탐지 손 박스가 이만큼 겹쳐야 같은 손
@@ -152,6 +154,7 @@ class GestureInterpreter:
         self._poses: List[HandPose] = []
         self._offset: Optional[Tuple[float, float]] = None   # 기준점에서 얼마나 떨어졌는지 (범위 단위)
         self._heights: Deque[Tuple[float, float]] = deque(maxlen=30)
+        self._pointer_heights: Deque[Tuple[float, float]] = deque(maxlen=60)  # 가리키던 때 박스 높이 기록
         self.cursor_source = "box"   # 커서를 무엇으로 움직였는지: finger(검지 끝) / box(손 박스)
 
     # ------------------------------------------------------------------ 공개 API
@@ -174,6 +177,7 @@ class GestureInterpreter:
                 self._anchor = None          # 손을 다시 들면 그 자리가 새 기준점
                 self._cursor_hist.clear()
                 self._heights.clear()
+                self._pointer_heights.clear()
                 self.stable_gesture = None
                 events.append(KioskEvent("hand_lost"))
             return events
@@ -188,6 +192,8 @@ class GestureInterpreter:
         # 커서: 포인터 제스처일 때만 움직임.
         # 다수결(gesture)은 아직 'one' 이어도 이번 장면(hand.label)이 다른 모양이면
         # = 손 모양을 바꾸는 중 → 커서를 멈춘다 (주먹 쥐는 동안 박스가 바뀌며 커서가 밀리는 것 방지)
+        if hand.label in self.cfg.pointer_labels:
+            self._pointer_heights.append((t, hand.box[3] - hand.box[1]))
         if gesture in self.cfg.pointer_labels:
             self._last_pointer_t = t
             if hand.label in self.cfg.pointer_labels and not self._curling(hand, t):
@@ -203,7 +209,7 @@ class GestureInterpreter:
         if (gesture in self.cfg.grab_labels and prev in self.cfg.pointer_labels
                 and self._last_pointer_t is not None
                 and t - self._last_pointer_t <= self.cfg.click_window_s
-                and self._cursor is not None):
+                and self._cursor is not None and self._really_closed(hand, t)):
             cx, cy = self._click_point(t)
             events.append(KioskEvent("click", x=cx, y=cy, gesture=gesture))
             self._start_cooldown(t)
@@ -284,6 +290,20 @@ class GestureInterpreter:
         if self.cfg.mirror:
             sx = 1.0 - sx
         return (min(1.0, max(0.0, sx)), min(1.0, max(0.0, sy)))
+
+    def _really_closed(self, hand: Detection, t: float) -> bool:
+        """정말 손을 쥐었는지: 지금 박스 높이가 직전에 가리키던 때(click_window_s 안)보다 충분히 작은가.
+
+        세운 검지를 접어 주먹을 쥐면 박스 위쪽이 내려와 높이가 25~40% 줄어든다.
+        검지를 카메라 쪽으로 눕혀 가리킬 때 모델이 '주먹'으로 착각하면 손 모양은 그대로라 높이도 그대로 → 클릭 아님.
+        """
+        if self.cfg.click_min_shrink <= 0:
+            return True
+        recent = [h for ht, h in self._pointer_heights if t - ht <= self.cfg.click_window_s + 0.5]
+        if not recent:
+            return True    # 비교할 기록이 없으면 예전처럼 클릭 허용
+        h = hand.box[3] - hand.box[1]
+        return h <= (1.0 - self.cfg.click_min_shrink) * max(recent)
 
     def _curling(self, hand: Detection, t: float) -> bool:
         """검지를 접는 중인지: 박스 높이가 최근 최대보다 curl_shrink 이상 줄었으면 True.

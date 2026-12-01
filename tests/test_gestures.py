@@ -70,6 +70,20 @@ def test_순간_오탐은_다수결로_무시():
 
 def test_가리키다_주먹이면_클릭():
     gi = GestureInterpreter()
+    # 검지를 접으면 손 박스가 작아짐 (0.20 → 0.16, 20% 감소)
+    ev, _ = feed(gi, [[hand("one")]] * 8 + [[hand("fist", size=0.16)]] * 4)
+    assert "click" in types(ev)
+
+
+def test_박스_크기가_그대로인_주먹은_클릭_아님():
+    """검지를 카메라 쪽으로 눕혀 가리키면 모델이 주먹으로 착각하기도 함 → 손 모양은 그대로라 박스 크기도 그대로."""
+    gi = GestureInterpreter()
+    ev, _ = feed(gi, [[hand("one")]] * 8 + [[hand("fist")]] * 6)
+    assert "click" not in types(ev)
+
+
+def test_크기_조건을_끄면_예전처럼_클릭():
+    gi = GestureInterpreter(GestureConfig(click_min_shrink=0))
     ev, _ = feed(gi, [[hand("one")]] * 8 + [[hand("fist")]] * 4)
     assert "click" in types(ev)
 
@@ -212,7 +226,7 @@ def test_주먹_쥐는_동안_커서_멈춤_클릭은_직전_위치():
     ev, t = feed(gi, [[hand("one", cx=0.5, cy=0.5)]] * 12)          # 가만히 가리킴
     before = [e for e in ev if e.type == "cursor"][-1]
     # 주먹으로 바꾸는 중: 박스가 점점 아래로 (다수결은 아직 one 인 장면 포함)
-    frames = [[hand("fist", cx=0.5, cy=0.5 + 0.03 * i)] for i in range(1, 6)]
+    frames = [[hand("fist", cx=0.5, cy=0.5 + 0.03 * i, size=0.16)] for i in range(1, 6)]
     ev, _ = feed(gi, frames, t0=t)
     assert "cursor" not in types(ev)                                  # 커서 안 움직임
     click = [e for e in ev if e.type == "click"]

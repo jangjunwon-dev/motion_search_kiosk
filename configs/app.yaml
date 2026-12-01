@@ -36,7 +36,7 @@ gesture:
   min_hand_area: 0.004      # 화면의 0.4% 미만 손은 무시 (멀리 지나가는 사람)
   vote_window: 5
   vote_min: 3
-  cursor_alpha: 0.35
+  cursor_alpha: 0.6         # 서버 쪽 1차 평활화 (화면에서 One Euro 필터로 한 번 더 다듬으므로 가볍게)
   # 커서 기준점 — hand: 손을 처음 든 자리 = 화면 가운데, 주변 cursor_range 만큼 = 화면 전체 (작은 동작으로 조작)
   #               fixed: 카메라 화면의 active_region 을 화면 전체에 고정 대응
   cursor_anchor: hand

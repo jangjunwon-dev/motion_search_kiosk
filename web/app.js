@@ -17,7 +17,8 @@
  */
 "use strict";
 
-const DWELL_MS = 1500;          // 같은 버튼을 이만큼 가리키면 자동 클릭
+const DWELL_CLICK = false;      // 가만히 가리키면 자동 클릭 (꺼 둠: 가리키는 중에 실수로 눌리지 않게, ✊ 주먹으로만 선택)
+const DWELL_MS = 1500;          // 자동 클릭을 켤 때 기다리는 시간
 const IDLE_MS = 60000;          // 입력이 없으면 처음 화면으로 (상단에 남은 시간 표시)
 const PER_PAGE = 9;             // 메뉴판 한 페이지 카드 수 (3 × 3)
 const STEPS = ["start", "menu", "confirm", "pay", "done"];  // 단계 표시 순서
@@ -321,13 +322,46 @@ function run(action, el, label) {
 }
 
 /* ------------------------------------------------------------ 커서 · 클릭 */
-// 손 커서 부드럽게: 카메라 위치는 초당 약 20번만 오므로 그대로 그리면 뚝뚝 끊긴다.
-// 서버가 준 위치는 '목표점'으로만 두고, 화면이 그려질 때마다(초당 약 60번)
-// 지금 위치에서 목표점 쪽으로 일정 비율(SMOOTH)씩 다가가게 한다 (선형 보간, lerp).
-const SMOOTH = 0.22;      // 프레임마다 남은 거리의 22% 이동 — 작을수록 부드럽지만 느림
-const DEADZONE = 0.004;   // 화면의 0.4% 미만 떨림은 무시 (손을 멈췄을 때 커서가 떨지 않게)
+/* 커서를 부드럽게 — 두 단계
+ * 1) One Euro 필터 (서버에서 손 좌표가 올 때마다, 초당 약 20번)
+ *    손이 느리면 강하게 다듬어 떨림 제거, 빠르면 약하게 다듬어 늦지 않게 (속도에 따라 다듬는 정도가 바뀜)
+ *    Casiez et al., "1€ Filter" (CHI 2012) — 마우스·VR 컨트롤러 떨림 보정에 널리 쓰는 방법
+ * 2) 화면 보간 (모니터 주사율, 초당 60번 이상)
+ *    좌표는 초당 20번만 오므로 그 사이를 매 프레임 조금씩 따라가 뚝뚝 끊기지 않게.
+ *    지난 시간(dt)으로 비율을 계산해 60Hz·144Hz 모니터에서 같은 속도
+ */
+const EURO = { minCutoff: 0.5, beta: 4.0, dCutoff: 1.0 };  // minCutoff↓ = 멈췄을 때 더 안정, beta↑ = 빠를 때 더 즉각
+const FOLLOW = 16;        // 화면 보간 속도 (클수록 빨리 따라감, 1초에 남은 거리의 1 - e^-16)
 const cursorTarget = { x: 0.5, y: 0.5 };
 const cursorPos = { x: 0.5, y: 0.5 };
+
+function lowpassAlpha(cutoff, dt) {
+  const tau = 1 / (2 * Math.PI * cutoff);
+  return 1 / (1 + tau / dt);
+}
+
+class OneEuro {
+  constructor() { this.reset(); }
+  reset() { this.x = null; this.dx = 0; this.t = 0; }
+  filter(v, t) {
+    if (this.x === null) { this.x = v; this.t = t; return v; }
+    const dt = Math.max(1e-3, t - this.t);
+    this.t = t;
+    const rawDx = (v - this.x) / dt;                                   // 속도 (화면 비율/초)
+    this.dx += lowpassAlpha(EURO.dCutoff, dt) * (rawDx - this.dx);       // 속도도 살짝 다듬기
+    const cutoff = EURO.minCutoff + EURO.beta * Math.abs(this.dx);       // 빠를수록 cutoff↑ = 덜 다듬음
+    this.x += lowpassAlpha(cutoff, dt) * (v - this.x);
+    return this.x;
+  }
+}
+const euroX = new OneEuro();
+const euroY = new OneEuro();
+
+function resetCursorFilter(x, y) {
+  euroX.reset(); euroY.reset();
+  cursorTarget.x = cursorPos.x = x;
+  cursorTarget.y = cursorPos.y = y;
+}
 
 // 손 커서 좌표(0~1)는 화면 전체가 아니라 '세로 키오스크 틀' 안에 대응 → 카메라 패널 쪽으로 새지 않음
 function frameRect() { return $("kiosk").getBoundingClientRect(); }
@@ -344,31 +378,32 @@ function placeCursor(nx, ny) {
   updateHover(px, py);
 }
 
-// source: "hand" = 손(부드럽게 따라감), "mouse" = 마우스(바로 이동)
+// source: "hand" = 손(필터 + 부드럽게 따라감), "mouse" = 마우스(바로 이동)
 function moveCursor(nx, ny, source = "hand") {
   const wasHidden = !state.cursor.visible;
-  if (source === "hand" && !wasHidden
-      && Math.hypot(nx - cursorTarget.x, ny - cursorTarget.y) < DEADZONE) {
-    // 아주 작은 떨림은 무시
-  } else {
-    cursorTarget.x = nx;
-    cursorTarget.y = ny;
-  }
   if (source === "mouse" || wasHidden) {  // 처음 나타날 때는 그 자리에 바로
-    cursorPos.x = cursorTarget.x;
-    cursorPos.y = cursorTarget.y;
-    placeCursor(cursorPos.x, cursorPos.y);
+    resetCursorFilter(nx, ny);
+    if (source === "hand") { euroX.filter(nx, performance.now() / 1000); euroY.filter(ny, performance.now() / 1000); }
+    placeCursor(nx, ny);
+  } else {
+    const t = performance.now() / 1000;
+    cursorTarget.x = euroX.filter(nx, t);
+    cursorTarget.y = euroY.filter(ny, t);
   }
   state.lastInput = Date.now();
 }
 
-function cursorTick() {
-  if (state.cursor.visible) {
+let lastTick = 0;
+function cursorTick(now) {
+  const dt = lastTick ? Math.min(0.1, (now - lastTick) / 1000) : 0;
+  lastTick = now;
+  if (state.cursor.visible && dt > 0) {
     const dx = cursorTarget.x - cursorPos.x;
     const dy = cursorTarget.y - cursorPos.y;
-    if (Math.abs(dx) > 0.0005 || Math.abs(dy) > 0.0005) {
-      cursorPos.x += dx * SMOOTH;
-      cursorPos.y += dy * SMOOTH;
+    if (Math.abs(dx) > 0.0003 || Math.abs(dy) > 0.0003) {
+      const k = 1 - Math.exp(-FOLLOW * dt);
+      cursorPos.x += dx * k;
+      cursorPos.y += dy * k;
       placeCursor(cursorPos.x, cursorPos.y);
     }
   }
@@ -406,7 +441,7 @@ function clickAtCursor(source) {
 function dwellTick() {
   const ring = $("dwell-ring");
   const full = 163.4;
-  if (state.hoverEl && state.cursor.visible) {
+  if (DWELL_CLICK && state.hoverEl && state.cursor.visible) {
     const p = Math.min(1, (performance.now() - state.hoverSince) / DWELL_MS);
     ring.style.strokeDashoffset = full * (1 - Math.max(0, p));
     if (p >= 1) clickAtCursor("dwell");
@@ -614,8 +649,7 @@ function handleEvent(e) {
       highlightGuide("fist");
       // 서버가 준 위치 = 주먹을 쥐기 직전에 가리키던 곳 → 커서를 거기로 되돌린 뒤 클릭
       if (e.x !== undefined && e.y !== undefined) {
-        cursorTarget.x = cursorPos.x = e.x;
-        cursorTarget.y = cursorPos.y = e.y;
+        resetCursorFilter(e.x, e.y);
         placeCursor(e.x, e.y);
       }
       clickAtCursor("fist");

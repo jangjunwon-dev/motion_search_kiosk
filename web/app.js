@@ -237,18 +237,28 @@ function renderConfirm() {
   $("cf-pay").disabled = !state.cart.length;
 }
 
-// ④ 결제하기 → ⑤ 결제완료 (수업용 데모: 실제 결제 없음)
+// ④ QR 결제 → ⑤ 결제완료 (수업용 데모: QR 에는 주문 정보 글자만, 실제 결제 없음)
+//    휴대폰으로 찍으면 주문번호·금액 글자가 보임. PAY_WAIT_S 초 뒤(또는 👍·버튼) 결제 완료로 넘어감
+const PAY_WAIT_S = 10;
 let payTimer = null;
+let payTick = null;
 function startPay() {
   if (!state.cart.length) return toast("담은 메뉴가 없어요");
-  $("pay-total").textContent = won(cartTotal());
+  const total = won(cartTotal());
+  const text = `[수업용 데모 · 롯데리아와 무관] 주문번호 ${state.orderNo + 1} · ${state.place || "매장식사"}`
+    + ` · ${cartCount()}개 · ${total} · 실제 결제 아님`;
+  $("pay-qr").src = "/api/qr?text=" + encodeURIComponent(text);
+  $("pay-total").textContent = total;
   show("pay");
-  clearTimeout(payTimer);
-  payTimer = setTimeout(finishOrder, 2500);
+  clearTimeout(payTimer); clearInterval(payTick);
+  let left = PAY_WAIT_S;
+  $("pay-left").textContent = left;
+  payTick = setInterval(() => { left = Math.max(0, left - 1); $("pay-left").textContent = left; }, 1000);
+  payTimer = setTimeout(finishOrder, PAY_WAIT_S * 1000);
 }
 
 function finishOrder() {
-  clearTimeout(payTimer);
+  clearTimeout(payTimer); clearInterval(payTick);
   state.orderNo++;
   $("done-no").textContent = state.orderNo;
   $("done-sum").textContent = `${state.place || "매장식사"} · ${cartCount()}개 · ${won(cartTotal())}`;
@@ -306,7 +316,7 @@ const commands = {
     if (state.sheet) return closeSheet();
     if (state.screen === "menu") return goStart();
     if (state.screen === "confirm") return show("menu");
-    if (state.screen === "pay") { clearTimeout(payTimer); return show("confirm"); }
+    if (state.screen === "pay") { clearTimeout(payTimer); clearInterval(payTick); return show("confirm"); }
     if (state.screen === "done") return goStart();
   },
   // ✌️ = 처음으로 (주문 취소)

@@ -85,7 +85,7 @@
         <div class="sc-total">총 결제금액 <b id="cf-total">0</b></div>
         <div class="sc-btns">
           <button class="target btn white" data-action="more">메뉴 추가</button>
-          <button class="target btn red" data-action="pay" id="cf-pay">신용카드 결제</button>
+          <button class="target btn red" data-action="pay" id="cf-pay">QR 결제</button>
         </div>
       </div>
     </section>
@@ -93,11 +93,11 @@
     <!-- ④ 결제하기 (데모) -->
     <section class="screen" id="screen-pay">
       <div class="pay-box">
-        <div class="pay-card">💳</div>
-        <h2>카드를 투입구에 꽂아 주세요</h2>
+        <h2>휴대폰 카메라로 QR을 찍어 주세요</h2>
+        <div class="qr-wrap"><img id="pay-qr" alt="결제 QR (데모)"><i class="qr-scan"></i></div>
         <div class="pay-total" id="pay-total">0원</div>
-        <div class="spinner"></div>
-        <p>수업용 데모라 실제 결제는 되지 않아요</p>
+        <div class="pay-wait"><span class="spinner"></span>결제 기다리는 중 · <b id="pay-left">10</b>초</div>
+        <p>수업용 데모예요 — QR에는 주문 정보 글자만 있고 실제 결제는 되지 않아요</p>
         <button class="target btn red" data-action="finish">결제 완료 (데모)</button>
       </div>
     </section>

@@ -171,3 +171,11 @@ def test_폰카메라도_관절점_전달():
             while (e := ws.receive_json())["type"] != "status":
                 pass
             assert len(e["kpts"][0]) == 21 and e["pose"] is True
+
+
+def test_QR_결제_그림():
+    app = create_app(mock_cfg())
+    with TestClient(app) as c:
+        r = c.get("/api/qr", params={"text": "수업용 데모 · 주문번호 123 · 7,500원"})
+        assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml")
+        assert "<svg" in r.text and 'xmlns="http://www.w3.org/2000/svg"' in r.text  # <img> 로 보이려면 필요

@@ -63,7 +63,7 @@ class Detection:
 | type | 필드 | 발생 조건 | 화면 동작 |
 |---|---|---|---|
 | `status` | backend, camera, fps, latency_ms, frames, gesture, hands | 0.5초마다 | 상단 상태 표시 |
-| `cursor` | x, y (0~1), gesture, conf | 안정된 제스처가 `one` | 커서 이동 + 버튼 hover + dwell 링 |
+| `cursor` | x, y (0~1), gesture, conf | 안정된 제스처가 `one` | 커서 이동 + 버튼 hover (선택은 click 으로만) |
 | `click` | x, y, gesture | `one` → `fist` 0.8초 이내 | 커서 아래 버튼 실행 |
 | `swipe` | direction: `left`/`right` (사용자가 보는 화면 기준 손 이동 방향) | `palm` 가로 이동 | left = 다음, right = 이전 |
 | `hold` | gesture, progress (0~1) | like/dislike/peace 유지 중 | 게이지 표시 |

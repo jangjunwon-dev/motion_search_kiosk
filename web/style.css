@@ -155,8 +155,16 @@ button { font-family: inherit; cursor: none; border: 0; background: none; color:
 /* ---------- ④ 결제 / ⑤ 완료 ---------- */
 #screen-pay, #screen-done { align-items: center; justify-content: center; background: #fff; }
 .pay-box, .done-box { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.6cqw; }
-.pay-card { font-size: 16cqw; animation: insert 1.4s ease-in-out infinite; }
-@keyframes insert { 50% { transform: translateY(2cqw); } }
+/* QR 결제 (데모) */
+.qr-wrap { position: relative; width: 46cqw; height: 46cqw; padding: 2cqw; background: #fff; border-radius: 2.4cqw;
+  border: 0.6cqw solid var(--red); box-shadow: 0 1cqw 3cqw rgba(0, 0, 0, .12); overflow: hidden; }
+.qr-wrap img { width: 100%; height: 100%; display: block; }
+.qr-scan { position: absolute; left: 0; right: 0; height: 0.8cqw; background: rgba(228, 20, 28, .55);
+  box-shadow: 0 0 2cqw rgba(228, 20, 28, .6); animation: scan 2s ease-in-out infinite; }
+@keyframes scan { 0%, 100% { top: 4%; } 50% { top: 94%; } }
+.pay-wait { display: flex; align-items: center; gap: 1.4cqw; font-size: 2.4cqw; color: #444; }
+.pay-wait .spinner { width: 3.4cqw; height: 3.4cqw; border-width: 0.5cqw; }
+.pay-wait b { color: var(--red); }
 .pay-box h2, .done-box h2 { font-size: 4.4cqw; margin: 0; }
 .pay-total { font-size: 6cqw; font-weight: 900; color: var(--red); }
 .spinner { width: 7cqw; height: 7cqw; border-radius: 50%; border: 0.9cqw solid #eee; border-top-color: var(--red); animation: spin 1s linear infinite; }

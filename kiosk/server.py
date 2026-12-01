@@ -18,7 +18,7 @@ from contextlib import asynccontextmanager
 from typing import Optional, Set
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import ROOT
@@ -91,6 +91,19 @@ def create_app(cfg: dict, engine: Optional[KioskEngine] = None) -> FastAPI:
     def api_content():
         with open(WEB_DIR / "content" / "kiosk_content.json", encoding="utf-8") as f:
             return JSONResponse(json.load(f))
+
+    @app.get("/api/qr")
+    def api_qr(text: str = ""):
+        """QR 결제(데모) 화면용 QR 그림 (SVG). 담는 것은 주문 정보 글자뿐 — 실제 결제 링크 아님."""
+        import segno  # 지연 import (순수 파이썬 QR 생성, 의존성 없음)
+
+        import io
+
+        qr = segno.make(text[:300] or "수업용 데모", error="m")
+        buf = io.BytesIO()
+        # <img> 로 보여 주려면 독립된 SVG 파일이어야 함 (xmlns 포함). svg_inline 은 HTML 안에 넣는 용이라 안 됨
+        qr.save(buf, kind="svg", scale=8, border=2, dark="#111111", light="#ffffff", xmldecl=False)
+        return Response(buf.getvalue(), media_type="image/svg+xml")
 
     @app.get("/video")
     async def video():

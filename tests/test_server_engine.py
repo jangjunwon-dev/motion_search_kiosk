@@ -20,7 +20,8 @@ def mock_cfg():
 
 
 def test_엔진_프레임처리_클릭까지():
-    script = [("one", BOX)] * 8 + [("fist", BOX)] * 4
+    fist_box = (0.4, 0.45, 0.6, 0.6)   # 검지를 접으면 박스 위쪽이 내려옴
+    script = [("one", BOX)] * 8 + [("fist", fist_box)] * 4
     eng = KioskEngine(mock_cfg(), detector=MockDetector(script))
     frame = np.zeros((480, 640, 3), np.uint8)
     got = []

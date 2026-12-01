@@ -39,15 +39,21 @@ const state = {
   orderNo: 100 + Math.floor(Math.random() * 800),
 };
 
-const won = (n) => n.toLocaleString("ko-KR") + "원";
-const num = (n) => n.toLocaleString("ko-KR");
+// won(), t(), L() 은 i18n.js (언어별 가격 표기·문구)
+const num = (n) => n.toLocaleString("en-US");
 
 /* ------------------------------------------------------------ 콘텐츠 */
 async function loadContent() {
   const res = await fetch("/api/content");
   state.content = await res.json();
-  $("kiosk-title").textContent = state.content.title;
-  $("kiosk-sub").textContent = state.content.subtitle;
+  renderLangText();
+}
+
+// 언어에 따라 바뀌는 콘텐츠 글자 (제목·카테고리 이름) — 언어를 바꿀 때마다 다시 그림
+function renderLangText() {
+  applyStaticText();
+  $("kiosk-title").textContent = L(state.content, "title");
+  $("kiosk-sub").textContent = L(state.content, "subtitle");
   const rail = $("rail");
   rail.innerHTML = "";
   state.content.categories.forEach((c) => {
@@ -55,7 +61,8 @@ async function loadContent() {
     el.className = "rail-btn target";
     el.dataset.action = "open-cat";
     el.dataset.id = c.id;
-    el.innerHTML = `<span class="ri">${c.icon}</span><span>${c.name}</span>`;
+    el.innerHTML = `<span class="ri">${c.icon}</span><span>${L(c, "name")}</span>`;
+    el.classList.toggle("on", state.cat && state.cat.id === c.id);
     rail.appendChild(el);
   });
 }
@@ -76,6 +83,7 @@ function show(screen) {
 
 function goStart() {
   closeSheet();
+  if (LANG !== "ko") setLang("ko");   // 다음 손님은 한국어부터 (실제 키오스크처럼)
   state.cart = [];
   state.place = null;
   show("start");
@@ -109,9 +117,9 @@ function renderGrid(slide) {
     el.dataset.action = "open-item";
     el.dataset.index = start + i;
     const badge = it.tags && it.tags.includes("인기") ? `<span class="mc-badge">BEST</span>` : "";
-    const price = it.price ? `${num(it.price)}${it.set_price ? " ~" : ""}` : "안내";
+    const price = it.price ? `${won(it.price)}${it.set_price ? " ~" : ""}` : t("info");
     el.innerHTML = `${badge}<span class="mc-img">${it.emoji || state.cat.icon}</span>`
-      + `<span class="mc-name">${it.title}</span><span class="mc-price">${price}</span>`;
+      + `<span class="mc-name">${L(it, "title")}</span><span class="mc-price">${price}</span>`;
     grid.appendChild(el);
   });
   $("pager").textContent = pageCount() > 1 ? `${state.page + 1} / ${pageCount()}` : "";
@@ -126,30 +134,37 @@ function renderGrid(slide) {
 function openItem(index) {
   const it = state.cat.items[index];
   state.sheet = { item: it, option: it.price ? "단품" : null };
-  $("sh-emoji").textContent = it.emoji || state.cat.icon;
-  $("sh-name").textContent = it.title;
-  $("sh-price").textContent = it.price ? `${num(it.price)}${it.set_price ? " ~" : ""}` : "";
-  $("sh-desc").textContent = it.body;
-  const box = $("sh-options");
-  if (it.set_price) {
-    box.innerHTML = `<div class="opt-group"><div class="og-title">세트 선택 <em>필수 선택</em></div>`
-      + `<div class="og-row">${optCard("단품", "🍔", "버거만", 0)}${optCard("세트", "🍔🍟🥤", "세트", it.set_price - it.price)}</div>`
-      + `<p class="og-note">${state.content.set_desc || ""}</p></div>`;
-  } else if (it.price) {
-    box.innerHTML = `<div class="opt-group"><div class="og-title">수량 <em>기본</em></div>`
-      + `<div class="og-row">${optCard("단품", it.emoji || "🛒", "1개", 0)}</div></div>`;
-  } else {
-    box.innerHTML = `<div class="opt-info">${it.subtitle || ""}</div>`;  // 도움말 등 가격 없는 안내
-  }
-  $("sh-add").textContent = it.price ? "주문담기" : (it.action || "확인");
-  updateSheet();
+  renderSheet();
   $("sheet").classList.add("show");
 }
 
+// 옵션 화면 그리기 (언어를 바꿔도 다시 그릴 수 있게 따로)
+function renderSheet() {
+  const it = state.sheet.item;
+  $("sh-emoji").textContent = it.emoji || state.cat.icon;
+  $("sh-name").textContent = L(it, "title");
+  $("sh-price").textContent = it.price ? `${won(it.price)}${it.set_price ? " ~" : ""}` : "";
+  $("sh-desc").textContent = L(it, "body");
+  const box = $("sh-options");
+  if (it.set_price) {
+    box.innerHTML = `<div class="opt-group"><div class="og-title">${t("set_choice")} <em>${t("required")}</em></div>`
+      + `<div class="og-row">${optCard("단품", "🍔", t("burger_only"), 0)}${optCard("세트", "🍔🍟🥤", t("set"), it.set_price - it.price)}</div>`
+      + `<p class="og-note">${L(state.content, "set_desc") || ""}</p></div>`;
+  } else if (it.price) {
+    box.innerHTML = `<div class="opt-group"><div class="og-title">${t("quantity")} <em>${t("basic")}</em></div>`
+      + `<div class="og-row">${optCard("단품", it.emoji || "🛒", t("one_piece"), 0)}</div></div>`;
+  } else {
+    box.innerHTML = `<div class="opt-info">${L(it, "subtitle") || ""}</div>`;  // 도움말 등 가격 없는 안내
+  }
+  $("sh-add").textContent = it.price ? t("add_to_order") : (L(it, "action") || t("ok"));
+  updateSheet();
+}
+
+// opt: 내부 값("단품"/"세트") — 화면 글자는 label
 function optCard(opt, icon, label, extra) {
   return `<button class="opt-card target" data-action="opt" data-opt="${opt}">`
     + `<span class="oc-icon">${icon}</span><span class="oc-name">${label}</span>`
-    + `<span class="oc-price">+${num(extra)}</span></button>`;
+    + `<span class="oc-price">+${won(extra)}</span></button>`;
 }
 
 function sheetPrice() {
@@ -162,9 +177,9 @@ function updateSheet() {
   const { item, option } = state.sheet;
   document.querySelectorAll(".opt-card").forEach((c) => c.classList.toggle("on", c.dataset.opt === option));
   $("sh-chosen").innerHTML = item.price
-    ? `<span class="chip">${option === "세트" ? "🍔🍟🥤 세트" : "🍔 " + (item.set_price ? "버거만" : "1개")}</span>`
+    ? `<span class="chip">${option === "세트" ? "🍔🍟🥤 " + t("set") : "🍔 " + (item.set_price ? t("burger_only") : t("one_piece"))}</span>`
     : "";
-  $("sh-total").textContent = item.price ? num(sheetPrice()) : "-";
+  $("sh-total").textContent = item.price ? won(sheetPrice()) : "-";
 }
 
 function closeSheet() {
@@ -181,9 +196,8 @@ function addToCart(item, option) {
   const key = `${item.id}:${option}`;
   const line = state.cart.find((c) => c.key === key);
   if (line) line.qty++;
-  else state.cart.push({ key, title: item.title, emoji: item.emoji || "", option, set: !!item.set_price, price, qty: 1 });
-  const name = item.set_price ? `${item.title} ${option === "세트" ? "세트" : "단품"}` : item.title;
-  toast(`🛒 ${name} 담았어요`);
+  else state.cart.push({ key, item, emoji: item.emoji || "", option, set: !!item.set_price, price, qty: 1 });
+  toast(t("toast_added", { name: lineName({ item, option, set: !!item.set_price }) }));
   renderCartPanel(true);
 }
 
@@ -196,14 +210,15 @@ function changeQty(key, delta) {
   if (state.screen === "confirm") renderConfirm();
 }
 
-const lineName = (c) => `${c.title}${c.set ? (c.option === "세트" ? " 세트" : " 단품") : ""}`;
+// 장바구니 줄 이름 — 메뉴 원본(item)을 들고 있어서 언어를 바꾸면 이름도 바뀜
+const lineName = (c) => `${L(c.item, "title")}${c.set ? " " + (c.option === "세트" ? t("set") : t("single")) : ""}`;
 
 // 메뉴 화면 아래 회색 장바구니 패널: 주문수 · 총 주문금액 · 담은 메뉴 카드(−/+)
 function renderCartPanel(bump) {
   $("cp-count").textContent = cartCount();
-  $("cp-total").textContent = num(cartTotal());
+  $("cp-total").textContent = won(cartTotal());
   const list = $("cp-list");
-  list.innerHTML = state.cart.length ? "" : `<div class="cp-empty">🛍️ 아직 주문 내역을 담지 않으셨습니다.</div>`;
+  list.innerHTML = state.cart.length ? "" : `<div class="cp-empty">${t("cart_empty")}</div>`;
   state.cart.forEach((c) => {
     const el = document.createElement("div");
     el.className = "cp-item";
@@ -221,19 +236,20 @@ function renderCartPanel(bump) {
 function renderConfirm() {
   const list = $("cf-list");
   list.innerHTML = "";
-  if (!state.cart.length) list.innerHTML = `<div class="cp-empty">담은 메뉴가 없어요 · 👎 로 메뉴 화면에 돌아가세요</div>`;
+  if (!state.cart.length) list.innerHTML = `<div class="cp-empty">${t("confirm_empty")}</div>`;
   state.cart.forEach((c) => {
     const row = document.createElement("div");
     row.className = "cf-row";
-    const sub = c.option === "세트" ? `<div class="cf-sub"><span>- 포테이토</span><span>1</span><span>- 콜라</span><span>1</span></div>` : "";
+    const sub = c.option === "세트"
+      ? `<div class="cf-sub"><span>- ${t("fries")}</span><span>1</span><span>- ${t("cola")}</span><span>1</span></div>` : "";
     row.innerHTML = `<span class="cf-img">${c.emoji}</span>`
       + `<div class="cf-main"><div class="cf-top"><b>${lineName(c)}</b>`
       + `<span class="cf-qty"><button class="target q" data-action="dec" data-key="${c.key}">−</button>`
       + `<b>${c.qty}</b><button class="target q" data-action="inc" data-key="${c.key}">+</button></span>`
-      + `<span class="cf-price">${num(c.price * c.qty)}</span></div>${sub}</div>`;
+      + `<span class="cf-price">${won(c.price * c.qty)}</span></div>${sub}</div>`;
     list.appendChild(row);
   });
-  $("cf-total").textContent = num(cartTotal());
+  $("cf-total").textContent = won(cartTotal());
   $("cf-pay").disabled = !state.cart.length;
 }
 
@@ -242,18 +258,25 @@ function renderConfirm() {
 const PAY_WAIT_S = 10;
 let payTimer = null;
 let payTick = null;
-function startPay() {
-  if (!state.cart.length) return toast("담은 메뉴가 없어요");
+let payLeft = PAY_WAIT_S;
+const placeName = () => t(state.place === "takeout" ? "place_takeout" : "place_dine");
+
+// 결제 화면 글자 (QR 내용도 지금 언어로)
+function renderPayText() {
   const total = won(cartTotal());
-  const text = `[수업용 데모 · 롯데리아와 무관] 주문번호 ${state.orderNo + 1} · ${state.place || "매장식사"}`
-    + ` · ${cartCount()}개 · ${total} · 실제 결제 아님`;
+  const text = t("qr_text", { no: state.orderNo + 1, place: placeName(), count: cartCount(), total });
   $("pay-qr").src = "/api/qr?text=" + encodeURIComponent(text);
   $("pay-total").textContent = total;
-  show("pay");
+  $("pay-wait").innerHTML = t("pay_wait", { n: payLeft });
+}
+
+function startPay() {
+  if (!state.cart.length) return toast(t("toast_no_item"));
   clearTimeout(payTimer); clearInterval(payTick);
-  let left = PAY_WAIT_S;
-  $("pay-left").textContent = left;
-  payTick = setInterval(() => { left = Math.max(0, left - 1); $("pay-left").textContent = left; }, 1000);
+  payLeft = PAY_WAIT_S;
+  renderPayText();
+  show("pay");
+  payTick = setInterval(() => { payLeft = Math.max(0, payLeft - 1); $("pay-left").textContent = payLeft; }, 1000);
   payTimer = setTimeout(finishOrder, PAY_WAIT_S * 1000);
 }
 
@@ -261,14 +284,34 @@ function finishOrder() {
   clearTimeout(payTimer); clearInterval(payTick);
   state.orderNo++;
   $("done-no").textContent = state.orderNo;
-  $("done-sum").textContent = `${state.place || "매장식사"} · ${cartCount()}개 · ${won(cartTotal())}`;
+  renderDoneText();
   show("done");
   payTimer = setTimeout(() => { if (state.screen === "done") goStart(); }, 8000);
 }
 
+function renderDoneText() {
+  $("done-sum").textContent = t("done_sum", { place: placeName(), count: cartCount(), total: won(cartTotal()) });
+}
+
+// 언어 바꾸기 → 고정 글자 + 지금 보이는 화면을 다시 그림
+function setLang(lang) {
+  if (!LANGS.includes(lang)) return;
+  LANG = lang;
+  renderLangText();
+  if (state.cat) renderGrid();
+  renderCartPanel();
+  if (state.screen === "confirm") renderConfirm();
+  if (state.screen === "pay") renderPayText();
+  if (state.screen === "done") renderDoneText();
+  if (state.sheet) renderSheet();
+  setStatus(lastStatus);
+}
+
 /* ------------------------------------------------------------ 명령 */
 const commands = {
-  place(el) { state.place = el ? el.dataset.place : "매장식사"; toast(`${state.place} 👋 메뉴를 골라 주세요`); goMenu(); },
+  place(el) { state.place = el ? el.dataset.place : "dine"; toast(t("toast_place", { place: placeName() })); goMenu(); },
+  lang(el) { setLang(el.dataset.lang); toast(t("toast_lang")); },
+  "lang-next"() { setLang(LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]); toast(t("toast_lang")); },
   "open-cat"(el) { if (state.screen !== "menu") show("menu"); openCategory(el.dataset.id); },
   "open-item"(el) { openItem(Number(el.dataset.index)); },
   opt(el) { if (state.sheet) { state.sheet.option = el.dataset.opt; updateSheet(); } },
@@ -281,9 +324,9 @@ const commands = {
   "close-sheet"() { closeSheet(); },
   inc(el) { changeQty(el.dataset.key, +1); },
   dec(el) { changeQty(el.dataset.key, -1); },
-  "clear-cart"() { state.cart = []; renderCartPanel(); toast("주문 내역을 비웠어요"); },
+  "clear-cart"() { state.cart = []; renderCartPanel(); toast(t("toast_cleared")); },
   checkout() {
-    if (!state.cart.length) return toast("메뉴를 먼저 담아 주세요");
+    if (!state.cart.length) return toast(t("toast_need_item"));
     renderConfirm(); show("confirm");
   },
   pay() { startPay(); },
@@ -301,7 +344,7 @@ const commands = {
     const cats = state.content.categories, i = cats.indexOf(state.cat);
     openCategory(cats[(i - 1 + cats.length) % cats.length].id, "prev");
   },
-  staff() { toast("🔔 직원을 호출했어요 (데모)"); },
+  staff() { toast(t("toast_staff")); },
   // 👍 = 지금 화면의 '기본 동작'
   confirm() {
     if (state.sheet) return commands.add();
@@ -320,7 +363,7 @@ const commands = {
     if (state.screen === "done") return goStart();
   },
   // ✌️ = 처음으로 (주문 취소)
-  home() { if (state.screen !== "start") { goStart(); toast("처음 화면으로 돌아왔어요"); } },
+  home() { if (state.screen !== "start") { goStart(); toast(t("toast_home")); } },
 };
 
 function run(action, el, label) {
@@ -520,18 +563,21 @@ function highlightGuide(gesture) {
   document.querySelectorAll(".glist .g").forEach((g) => g.classList.toggle("on", g.dataset.g === gesture));
 }
 
+let lastStatus = undefined;   // 언어를 바꿀 때 상태 글자를 다시 쓰려고 보관
 function setStatus(s) {
+  lastStatus = s;
+  if (s === undefined) return;
   const dot = $("status-dot");
-  if (!s) { dot.className = "dot"; $("status-text").textContent = "서버 연결 끊김 — 재연결 중"; return; }
+  if (!s) { dot.className = "dot"; $("status-text").textContent = t("disconnected"); return; }
   if (s.error) { dot.className = "dot warn"; $("status-text").textContent = s.error; return; }
   dot.className = "dot " + (s.camera ? "on" : "warn");
-  const where = s.remote ? "폰 카메라 · " : "";
+  const where = s.remote ? t("phone_cam") : "";
   const backend = (s.backend || "").toUpperCase();
   $("status-text").textContent = s.camera ? `${where}${backend} · ${s.fps} FPS · ${s.latency_ms} ms`
-    : (REMOTE ? "📷 카메라 켜기를 눌러 주세요" : "카메라 없음 · 마우스/키보드 모드");
-  $("preview-stats").textContent = s.camera ? `${s.fps} FPS · 손 ${s.hands}` : "꺼짐";
-  $("cam-mode").textContent = s.pose ? "YOLO 손동작 + 손가락 관절" : "YOLO 손동작 인식";
-  $("cam-source").textContent = !s.hands ? "" : (s.cursor_source === "finger" ? "커서: 검지 끝" : "커서: 손 위치");
+    : (REMOTE ? t("tap_camera") : t("no_camera_mode"));
+  $("preview-stats").textContent = s.camera ? t("stats", { fps: s.fps, hands: s.hands }) : t("off");
+  $("cam-mode").textContent = s.pose ? t("mode_pose") : t("mode_box");
+  $("cam-source").textContent = !s.hands ? "" : t(s.cursor_source === "finger" ? "src_finger" : "src_box");
   // 노트북 웹캠 영상은 서버(/video)에서, 폰은 자기 카메라(<video>)에서
   if (s.camera && !s.remote && !$("cam-view").classList.contains("laptop")) {
     $("cam-view").classList.add("laptop");
@@ -550,8 +596,8 @@ function setStatus(s) {
  */
 const BOX_COLORS = { one: "#3ab4ff", fist: "#ff4d4f", palm: "#35d07f", like: "#ffc21a",
                      dislike: "#c86bff", peace: "#ff6bd6" };
-const GESTURE_NAMES = { one: "가리키기", fist: "선택", palm: "넘기기", like: "확인",
-                        dislike: "뒤로", peace: "처음으로" };
+// 카메라 창 이름표의 손동작 이름 (언어별, i18n.js 의 g_*)
+const gestureName = (label) => (I18N.ko["g_" + label] ? t("g_" + label) : label);
 const GESTURE_EMOJI = { one: "☝️", fist: "✊", palm: "✋", like: "👍", dislike: "👎", peace: "✌️" };
 const HAND_EDGES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10],
   [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
@@ -593,7 +639,7 @@ function updateNow(s) {
   if (!big) {
     now.classList.remove("active");
     $("now-emoji").textContent = "✋";
-    $("now-name").textContent = "손을 들어 주세요";
+    $("now-name").textContent = t("raise_hand");
     $("now-fill").style.width = "0%";
     return;
   }
@@ -602,7 +648,7 @@ function updateNow(s) {
   now.classList.add("active");
   now.style.setProperty("--now-color", color);
   $("now-emoji").textContent = GESTURE_EMOJI[label] || "🖐️";
-  $("now-name").textContent = GESTURE_NAMES[label] || label;
+  $("now-name").textContent = gestureName(label);
   $("now-fill").style.width = Math.round(conf * 100) + "%";
 }
 
@@ -637,7 +683,7 @@ function overlayTick() {
       g.beginPath(); g.roundRect(left, top, bw, bh, 10); g.stroke(); g.setLineDash([]);
       g.font = "bold 12px sans-serif"; g.fillStyle = "rgba(60,60,60,0.85)";
       g.beginPath(); g.roundRect(left, Math.max(2, top - 20), 44, 18, 9); g.fill();
-      g.fillStyle = "#ddd"; g.fillText("무시", left + 9, Math.max(2, top - 20) + 13);
+      g.fillStyle = "#ddd"; g.fillText(t("ignored"), left + 9, Math.max(2, top - 20) + 13);
       continue;
     }
     const color = BOX_COLORS[label] || "#ffffff";
@@ -652,7 +698,7 @@ function overlayTick() {
     g.beginPath(); g.roundRect(left, top, bw, bh, 14); g.stroke();
     g.shadowBlur = 0;
     // 이름표
-    const text = `${GESTURE_EMOJI[label] || ""} ${GESTURE_NAMES[label] || label} ${Math.round(conf * 100)}%`;
+    const text = `${GESTURE_EMOJI[label] || ""} ${gestureName(label)} ${Math.round(conf * 100)}%`;
     g.font = "bold 14px sans-serif";
     const tw = g.measureText(text).width + 16, ty = Math.max(2, top - 26);
     g.fillStyle = color;
@@ -733,12 +779,12 @@ function handleEvent(e) {
     case "swipe":
       highlightGuide("palm");
       // 손을 왼쪽으로 쓸면 다음 페이지 (스마트폰과 같은 방향)
-      if (e.direction === "left") run("next", null, "다음 메뉴 ▶");
-      else run("prev", null, "◀ 이전 메뉴");
+      if (e.direction === "left") run("next", null, t("swipe_next"));
+      else run("prev", null, t("swipe_prev"));
       break;
     case "hold": showHold(e.gesture, e.progress); highlightGuide(e.gesture); break;
-    case "confirm": highlightGuide("like"); run("confirm", null, "👍 확인"); break;
-    case "back": highlightGuide("dislike"); run("back", null, "👎 뒤로"); break;
+    case "confirm": highlightGuide("like"); run("confirm", null, t("cmd_confirm")); break;
+    case "back": highlightGuide("dislike"); run("back", null, t("cmd_back")); break;
     case "home": highlightGuide("peace"); run("home", null); break;
     case "hand_lost":
       $("cursor").classList.remove("show");
@@ -784,7 +830,7 @@ function setupRemoteMode() {
 async function startPhoneCamera() {
   const msg = $("cam-start-msg");
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    msg.textContent = "이 브라우저는 카메라를 지원하지 않아요. https 링크인지 확인하세요.";
+    msg.textContent = t("cs_no_support");
     return;
   }
   try {
@@ -795,7 +841,7 @@ async function startPhoneCamera() {
     cam.video.srcObject = stream;
     await cam.video.play();
   } catch (err) {
-    msg.textContent = "카메라를 켤 수 없어요. 브라우저의 카메라 권한을 허용해 주세요.";
+    msg.textContent = t("cs_denied");
     return;
   }
   cam.canvas = document.createElement("canvas");

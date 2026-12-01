@@ -21,6 +21,16 @@
 | dislike | | | |
 | peace | | | |
 
+### 1-1. 손 관절점 포즈 모델 (검지 끝 커서용, val split)
+
+| 날짜 | 모델 | 데이터 | epochs | imgsz | box mAP50 | box mAP50-95 | pose mAP50 | pose mAP50-95 | 학습 시간 | 비고 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-01 | YOLO26n-pose | Ultralytics Hand Keypoints (train 18,392 / val 7,847장, 좌표 오류 라벨 529장 자동 제외) | 30 | 640 | 0.987 | 0.881 | 0.911 | 0.766 | 3.44시간 (Colab T4, batch 32) | 1에폭 후 pose mAP50 0.445 → 30에폭 0.911. 추론 5.3ms/장 (T4) |
+
+- pose mAP 는 예측 점과 정답 점의 거리를 손 크기로 나눈 OKS 를 IoU 대신 써서 계산
+- 노트북 RTX 5050 Laptop GPU(50W)로도 시험: 같은 설정에서 초당 약 9장 처리 (Colab T4 약 54장) → Colab 으로 학습.
+  Windows 에서 작업자 8개로 검증 시작 시 `WinError 1455` (가상 메모리 부족)
+
 ## 2. 속도 (`evaluate.py speed`, 200장)
 
 | 날짜 | 모델 | 장치 | 평균 ms | p95 ms | FPS |

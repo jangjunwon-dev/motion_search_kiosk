@@ -546,11 +546,30 @@ const GESTURE_EMOJI = { one: "☝️", fist: "✊", palm: "✋", like: "👍", d
 const HAND_EDGES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10],
   [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
 const FINGERTIPS = [4, 8, 12, 16, 20];
-const hands = { boxes: [], kpts: [], at: 0, particles: [] };
+const hands = { boxes: [], kpts: [], active: null, at: 0, particles: [] };
+
+// 지금 조작 중인 손인지: 서버가 알려 준 active 박스와 거의 같은 박스 (여러 사람 손이 보일 때 구분)
+function boxIoU(a, b) {
+  const iw = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]));
+  const ih = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const inter = iw * ih, u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter;
+  return u > 0 ? inter / u : 0;
+}
+const isActiveBox = (b) => !hands.active || boxIoU(b.slice(2, 6), hands.active) > 0.5;
+// 관절점 묶음이 조작 중인 손 안에 있는지 (손목·손가락 점의 가운데로 판단)
+function isActiveKpts(k) {
+  if (!hands.active) return true;
+  const pts = k.filter((p) => p[2] >= 0.35);
+  if (!pts.length) return false;
+  const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  const [x1, y1, x2, y2] = hands.active;
+  return cx >= x1 && cx <= x2 && cy >= y1 && cy <= y2;
+}
 
 function setHands(s) {
   hands.boxes = s.boxes || [];
   hands.kpts = s.kpts || [];
+  hands.active = s.active || null;
   hands.at = performance.now();
   updateNow(s);
 }
@@ -558,7 +577,9 @@ function setHands(s) {
 // '지금 인식' 카드: 가장 큰 손의 동작 이름·확신도
 function updateNow(s) {
   const now = $("now");
-  const big = hands.boxes.slice().sort((a, b) => (b[4] - b[2]) * (b[5] - b[3]) - (a[4] - a[2]) * (a[5] - a[3]))[0];
+  // 조작 중인 손 (없으면 가장 큰 손)
+  const big = hands.boxes.find((b) => hands.active && isActiveBox(b))
+    || hands.boxes.slice().sort((a, b) => (b[4] - b[2]) * (b[5] - b[3]) - (a[4] - a[2]) * (a[5] - a[3]))[0];
   if (!big) {
     now.classList.remove("active");
     $("now-emoji").textContent = "✋";
@@ -597,9 +618,19 @@ function overlayTick() {
 
   g.save();
   g.globalAlpha = alpha;
-  for (const [label, conf, x1, y1, x2, y2] of hands.boxes) {
-    const color = BOX_COLORS[label] || "#ffffff";
+  for (const b of hands.boxes) {
+    const [label, conf, x1, y1, x2, y2] = b;
     const left = X(x2), top = Y(y1), bw = (x2 - x1) * W, bh = (y2 - y1) * H;
+    if (!isActiveBox(b)) {
+      // 다른 사람 손: 회색 점선 + '무시' (커서·명령에 쓰지 않음)
+      g.setLineDash([6, 5]); g.strokeStyle = "rgba(170,170,170,0.8)"; g.lineWidth = 2;
+      g.beginPath(); g.roundRect(left, top, bw, bh, 10); g.stroke(); g.setLineDash([]);
+      g.font = "bold 12px sans-serif"; g.fillStyle = "rgba(60,60,60,0.85)";
+      g.beginPath(); g.roundRect(left, Math.max(2, top - 20), 44, 18, 9); g.fill();
+      g.fillStyle = "#ddd"; g.fillText("무시", left + 9, Math.max(2, top - 20) + 13);
+      continue;
+    }
+    const color = BOX_COLORS[label] || "#ffffff";
     // 손 주변 은은한 빛
     const glow = g.createRadialGradient(left + bw / 2, top + bh / 2, 0, left + bw / 2, top + bh / 2, Math.max(bw, bh) * 0.8);
     glow.addColorStop(0, color + "55"); glow.addColorStop(1, color + "00");
@@ -620,6 +651,7 @@ function overlayTick() {
   }
   // 손가락 관절 (포즈 모델이 있을 때)
   for (const k of hands.kpts) {
+    if (!isActiveKpts(k)) continue;           // 다른 사람 손가락 점은 그리지 않음
     const ok = (i) => k[i] && k[i][2] >= 0.35;
     g.lineCap = "round";
     g.shadowColor = "#ffffff"; g.shadowBlur = 8;
@@ -660,7 +692,7 @@ function overlayTick() {
 
 // 커서를 움직이는 지점: 포즈가 있으면 검지 끝, 없으면 '가리키기' 손 박스 위쪽 20%
 function pointerTip() {
-  const pointer = hands.boxes.find((b) => b[0] === "one");
+  const pointer = hands.boxes.find((b) => b[0] === "one" && isActiveBox(b));
   if (!pointer) return null;
   for (const k of hands.kpts) {
     const t = k[8];

@@ -322,18 +322,21 @@ function run(action, el, label) {
 }
 
 /* ------------------------------------------------------------ 커서 · 클릭 */
-/* 커서를 부드럽게 — 두 단계
- * 1) One Euro 필터 (서버에서 손 좌표가 올 때마다, 초당 약 20번)
+/* 커서를 부드럽게 — 세 단계
+ * 1) 튐 확인: 직전보다 화면의 8% 넘게 한 번에 바뀐 좌표는 바로 쓰지 않고, 다음 좌표가 그 근처면 그때 인정
+ *    (한 장면만 박스가 엉뚱하게 잡힌 값은 버려짐, 평소 움직임은 늦어지지 않음)
+ * 2) One Euro 필터 (서버에서 손 좌표가 올 때마다, 초당 약 20번)
  *    손이 느리면 강하게 다듬어 떨림 제거, 빠르면 약하게 다듬어 늦지 않게 (속도에 따라 다듬는 정도가 바뀜)
  *    Casiez et al., "1€ Filter" (CHI 2012) — 마우스·VR 컨트롤러 떨림 보정에 널리 쓰는 방법
- * 2) 화면 보간 (모니터 주사율, 초당 60번 이상)
- *    좌표는 초당 20번만 오므로 그 사이를 매 프레임 조금씩 따라가 뚝뚝 끊기지 않게.
- *    지난 시간(dt)으로 비율을 계산해 60Hz·144Hz 모니터에서 같은 속도
+ * 3) 일정한 속도로 잇기: 좌표는 초당 약 20번만 오므로, 지금 위치에서 새 좌표까지를
+ *    '좌표가 오는 간격' 동안 같은 속도로 이동 → 덜컥거리지 않고 미끄러지듯 (대신 약 1장면 늦음)
  */
-const EURO = { minCutoff: 0.5, beta: 4.0, dCutoff: 1.0 };  // minCutoff↓ = 멈췄을 때 더 안정, beta↑ = 빠를 때 더 즉각
-const FOLLOW = 16;        // 화면 보간 속도 (클수록 빨리 따라감, 1초에 남은 거리의 1 - e^-16)
-const cursorTarget = { x: 0.5, y: 0.5 };
+const EURO = { minCutoff: 0.6, beta: 3.0, dCutoff: 1.0 };  // minCutoff↓ = 멈췄을 때 더 안정, beta↑ = 빠를 때 더 즉각
+const JUMP = 0.08;        // 한 번에 이보다 크게 바뀌면 다음 좌표로 확인 (화면 비율)
 const cursorPos = { x: 0.5, y: 0.5 };
+const seg = { fx: 0.5, fy: 0.5, tx: 0.5, ty: 0.5, t0: 0, dur: 50 };   // 지금 이동 중인 구간
+let lastRawAt = 0;
+let updateGap = 50;       // 좌표가 오는 평균 간격(ms), 자동 측정
 
 function lowpassAlpha(cutoff, dt) {
   const tau = 1 / (2 * Math.PI * cutoff);
@@ -354,13 +357,34 @@ class OneEuro {
     return this.x;
   }
 }
+
+// 튐 확인: 크게 바뀐 좌표는 '보류'했다가 다음 좌표가 그 근처일 때만 인정
+const gate = { last: null, pending: null };
+function spikeGate(p) {
+  if (!gate.last) { gate.last = p; return p; }
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) > JUMP;
+  if (!far(p, gate.last)) { gate.pending = null; gate.last = p; return p; }
+  if (gate.pending && !far(p, gate.pending)) { gate.pending = null; gate.last = p; return p; }  // 두 번 연속 → 진짜 이동
+  gate.pending = p;          // 처음 본 큰 변화는 보류 (한 장면짜리 튐이면 다음에 버려짐)
+  return null;
+}
+
 const euroX = new OneEuro();
 const euroY = new OneEuro();
 
 function resetCursorFilter(x, y) {
   euroX.reset(); euroY.reset();
-  cursorTarget.x = cursorPos.x = x;
-  cursorTarget.y = cursorPos.y = y;
+  gate.last = [x, y]; gate.pending = null;
+  cursorPos.x = seg.fx = seg.tx = x;
+  cursorPos.y = seg.fy = seg.ty = y;
+}
+
+// 새 목표점: 지금 보이는 위치에서 목표까지를 '좌표 간격' 동안 일정한 속도로
+function glideTo(x, y, dur) {
+  seg.fx = cursorPos.x; seg.fy = cursorPos.y;
+  seg.tx = x; seg.ty = y;
+  seg.t0 = performance.now();
+  seg.dur = dur;
 }
 
 // 손 커서 좌표(0~1)는 화면 전체가 아니라 '세로 키오스크 틀' 안에 대응 → 카메라 패널 쪽으로 새지 않음
@@ -378,33 +402,31 @@ function placeCursor(nx, ny) {
   updateHover(px, py);
 }
 
-// source: "hand" = 손(필터 + 부드럽게 따라감), "mouse" = 마우스(바로 이동)
+// source: "hand" = 손(튐 확인 + 필터 + 일정 속도로 잇기), "mouse" = 마우스(바로 이동)
 function moveCursor(nx, ny, source = "hand") {
   const wasHidden = !state.cursor.visible;
+  const now = performance.now();
   if (source === "mouse" || wasHidden) {  // 처음 나타날 때는 그 자리에 바로
     resetCursorFilter(nx, ny);
-    if (source === "hand") { euroX.filter(nx, performance.now() / 1000); euroY.filter(ny, performance.now() / 1000); }
+    if (source === "hand") { euroX.filter(nx, now / 1000); euroY.filter(ny, now / 1000); }
     placeCursor(nx, ny);
   } else {
-    const t = performance.now() / 1000;
-    cursorTarget.x = euroX.filter(nx, t);
-    cursorTarget.y = euroY.filter(ny, t);
+    if (lastRawAt) updateGap = 0.8 * updateGap + 0.2 * Math.min(150, Math.max(20, now - lastRawAt));
+    const p = spikeGate([nx, ny]);
+    if (p) glideTo(euroX.filter(p[0], now / 1000), euroY.filter(p[1], now / 1000), updateGap);
   }
+  lastRawAt = now;
   state.lastInput = Date.now();
 }
 
-let lastTick = 0;
 function cursorTick(now) {
-  const dt = lastTick ? Math.min(0.1, (now - lastTick) / 1000) : 0;
-  lastTick = now;
-  if (state.cursor.visible && dt > 0) {
-    const dx = cursorTarget.x - cursorPos.x;
-    const dy = cursorTarget.y - cursorPos.y;
-    if (Math.abs(dx) > 0.0003 || Math.abs(dy) > 0.0003) {
-      const k = 1 - Math.exp(-FOLLOW * dt);
-      cursorPos.x += dx * k;
-      cursorPos.y += dy * k;
-      placeCursor(cursorPos.x, cursorPos.y);
+  if (state.cursor.visible) {
+    const k = Math.min(1, (now - seg.t0) / seg.dur);
+    const x = seg.fx + (seg.tx - seg.fx) * k;
+    const y = seg.fy + (seg.ty - seg.fy) * k;
+    if (Math.abs(x - cursorPos.x) > 0.0002 || Math.abs(y - cursorPos.y) > 0.0002) {
+      cursorPos.x = x; cursorPos.y = y;
+      placeCursor(x, y);
     }
   }
   requestAnimationFrame(cursorTick);
@@ -425,8 +447,17 @@ function updateHover(px, py) {
   }
 }
 
+// 화면 좌표(px)에 있는 버튼 누르기 — 서버 클릭은 '손을 쥐기 직전 위치'라 커서가 도착하기 전에 바로 판정
+function clickTargetAt(px, py) {
+  const c = $("kiosk").contains(document.elementFromPoint(px, py)) ? targetAt(px, py) : null;
+  pressTarget(c);
+}
+
 function clickAtCursor(source) {
-  const el = state.hoverEl;
+  pressTarget(state.hoverEl);
+}
+
+function pressTarget(el) {
   const c = $("cursor");
   c.classList.add("click");
   setTimeout(() => c.classList.remove("click"), 150);
@@ -647,10 +678,13 @@ function handleEvent(e) {
     case "cursor": moveCursor(e.x, e.y); highlightGuide(e.gesture); break;
     case "click":
       highlightGuide("fist");
-      // 서버가 준 위치 = 주먹을 쥐기 직전에 가리키던 곳 → 커서를 거기로 되돌린 뒤 클릭
       if (e.x !== undefined && e.y !== undefined) {
-        resetCursorFilter(e.x, e.y);
-        placeCursor(e.x, e.y);
+        // 클릭은 손을 쥐기 직전 위치 → 그 자리 버튼을 누르고, 커서는 순간이동 대신 0.15초 동안 미끄러져 돌아감
+        const r = frameRect();
+        clickTargetAt(r.left + e.x * r.width, r.top + e.y * r.height);
+        euroX.reset(); euroY.reset(); gate.last = [e.x, e.y]; gate.pending = null;
+        glideTo(e.x, e.y, 150);
+        break;
       }
       clickAtCursor("fist");
       break;

@@ -21,6 +21,8 @@ models/*
 *.onnx
 *.engine
 runs/
+# Ultralytics 가 자동으로 받는 학습 데이터 (손 포즈 Hand Keypoints 등) — .gitignore 는 줄 끝 주석을 지원하지 않음
+datasets/
 
 # 영상 (얼굴이 나오고 용량이 큼 → 공유 드라이브 시연영상/ 에만)
 videos/

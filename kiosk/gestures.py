@@ -91,7 +91,10 @@ class GestureConfig:
     click_window_s: float = 0.8      # one → fist 전환이 이 시간 안에 일어나면 클릭
     click_lookback_s: float = 0.25   # 클릭 위치 = 이만큼 전에 가리키던 곳 (손 모양 바뀌며 밀린 커서 무시)
     cursor_anchor: str = "hand"      # hand: 손을 처음 든 자리가 화면 가운데 / fixed: active_region 사용
-    cursor_range: Tuple[float, float] = (0.40, 0.40)  # hand 모드: 카메라 화면의 이 폭·높이 = 화면 전체
+    cursor_range: Tuple[float, float] = (0.40, 0.40)
+    pose_cursor_range: Tuple[float, float] = (0.25, 0.25)  # 검지 끝으로 움직일 때 (손가락 움직임은 작으므로 더 민감)
+    curl_shrink: float = 0.12        # 최근 박스 높이보다 이만큼(12%) 줄면 '손가락 접는 중' → 커서 멈춤
+    curl_window_s: float = 0.35      # 위 비교에 쓰는 최근 구간  # hand 모드: 카메라 화면의 이 폭·높이 = 화면 전체
     use_pose_tip: bool = True        # 포즈 모델이 있으면 검지 끝(8번 점)으로 커서 이동
     pose_kpt_conf: float = 0.5       # 검지 끝 점 신뢰도가 이보다 낮으면 박스로 대신
     pose_match_iou: float = 0.3      # 포즈 손 박스와 탐지 손 박스가 이만큼 겹쳐야 같은 손
@@ -147,7 +150,8 @@ class GestureInterpreter:
         self._lost_sent = True
         self.stable_gesture: Optional[str] = None
         self._poses: List[HandPose] = []
-        self._last_finger: Optional[Tuple[float, float]] = None
+        self._offset: Optional[Tuple[float, float]] = None   # 기준점에서 얼마나 떨어졌는지 (범위 단위)
+        self._heights: Deque[Tuple[float, float]] = deque(maxlen=30)
         self.cursor_source = "box"   # 커서를 무엇으로 움직였는지: finger(검지 끝) / box(손 박스)
 
     # ------------------------------------------------------------------ 공개 API
@@ -169,6 +173,7 @@ class GestureInterpreter:
                 self._cursor = None
                 self._anchor = None          # 손을 다시 들면 그 자리가 새 기준점
                 self._cursor_hist.clear()
+                self._heights.clear()
                 self.stable_gesture = None
                 events.append(KioskEvent("hand_lost"))
             return events
@@ -185,7 +190,7 @@ class GestureInterpreter:
         # = 손 모양을 바꾸는 중 → 커서를 멈춘다 (주먹 쥐는 동안 박스가 바뀌며 커서가 밀리는 것 방지)
         if gesture in self.cfg.pointer_labels:
             self._last_pointer_t = t
-            if hand.label in self.cfg.pointer_labels:
+            if hand.label in self.cfg.pointer_labels and not self._curling(hand, t):
                 cx, cy = self._update_cursor(hand)
                 self._cursor_hist.append((t, cx, cy))
                 events.append(KioskEvent("cursor", x=cx, y=cy, gesture=gesture,
@@ -263,20 +268,35 @@ class GestureInterpreter:
             point = (self._cursor_hist[0][1], self._cursor_hist[0][2])
         return point  # type: ignore[return-value]
 
-    def to_screen_anchored(self, x: float, y: float) -> Tuple[float, float]:
-        """손을 처음 든 자리(anchor)를 화면 가운데로, 그 주변 cursor_range 범위를 화면 전체로.
+    def to_screen_anchored(self, x: float, y: float,
+                           rng: Optional[Tuple[float, float]] = None) -> Tuple[float, float]:
+        """손을 처음 든 자리(anchor)를 화면 가운데로, 그 주변 rng 범위를 화면 전체로.
 
         작은 손동작으로도 화면 끝까지 닿고, 손이 카메라 어디에 있든 쓸 수 있다.
         """
         if self._anchor is None:
             self._anchor = (x, y)
         ax, ay = self._anchor
-        rw, rh = self.cfg.cursor_range
-        sx = 0.5 + (x - ax) / rw
-        sy = 0.5 + (y - ay) / rh
+        rw, rh = rng or self.cfg.cursor_range
+        ox, oy = (x - ax) / rw, (y - ay) / rh      # 기준점에서 떨어진 정도 (범위 단위)
+        self._offset = (ox, oy)
+        sx, sy = 0.5 + ox, 0.5 + oy
         if self.cfg.mirror:
             sx = 1.0 - sx
         return (min(1.0, max(0.0, sx)), min(1.0, max(0.0, sy)))
+
+    def _curling(self, hand: Detection, t: float) -> bool:
+        """검지를 접는 중인지: 박스 높이가 최근 최대보다 curl_shrink 이상 줄었으면 True.
+
+        주먹을 쥐기 시작하면 아직 'one' 으로 보이는 동안에도 박스 위쪽이 내려와 커서가 아래로 밀린다.
+        그 순간부터 커서를 멈추면 클릭할 곳이 흔들리지 않는다.
+        """
+        h = hand.box[3] - hand.box[1]
+        while self._heights and t - self._heights[0][0] > self.cfg.curl_window_s:
+            self._heights.popleft()
+        self._heights.append((t, h))
+        recent_max = max(hh for _, hh in self._heights)
+        return h < (1.0 - self.cfg.curl_shrink) * recent_max
 
     def fingertip(self, hand: Detection) -> Optional[Tuple[float, float]]:
         """이 손과 겹치는 포즈 결과의 검지 끝 좌표. 없거나 흐릿하면 None."""
@@ -295,17 +315,15 @@ class GestureInterpreter:
         finger = self.fingertip(hand)
         tip = finger or box_tip
         source = "finger" if finger else "box"
-        # 박스 ↔ 검지 끝으로 기준이 바뀌는 순간 커서가 튀지 않게 기준점을 같은 만큼 옮김
-        if self._anchor is not None and source != self.cursor_source:
-            dx, dy = tip[0] - box_tip[0], tip[1] - box_tip[1]
-            if source == "box":  # 검지 끝 → 박스: 반대로
-                fx, fy = self._last_finger or box_tip
-                dx, dy = box_tip[0] - fx, box_tip[1] - fy
-            self._anchor = (self._anchor[0] + dx, self._anchor[1] + dy)
+        rng = self.cfg.pose_cursor_range if source == "finger" else self.cfg.cursor_range
+        # 박스 ↔ 검지 끝으로 기준이 바뀌는 순간(감도도 다름) 커서가 튀지 않게:
+        # 직전 '기준점에서 떨어진 정도'가 그대로 유지되도록 기준점을 다시 잡음
+        if self._anchor is not None and source != self.cursor_source and self._offset is not None:
+            ox, oy = self._offset
+            self._anchor = (tip[0] - ox * rng[0], tip[1] - oy * rng[1])
         self.cursor_source = source
-        self._last_finger = finger
         if self.cfg.cursor_anchor == "hand":
-            target = self.to_screen_anchored(*tip)
+            target = self.to_screen_anchored(*tip, rng=rng)
         else:
             target = self.to_screen(*tip)
         if self._cursor is None:

@@ -238,9 +238,10 @@ def test_포즈가_있으면_검지_끝으로_커서():
     assert g.cursor_source == "finger"
     start = g._cursor
     # 손 박스는 그대로, 손가락 끝만 카메라 기준 왼쪽으로 4% → 화면에서는 오른쪽으로 (거울)
+    # 검지 끝은 손가락 전용 감도(pose_cursor_range 0.25) → 4% 움직임이 화면 16%
     ev = g.update([Detection("one", 0.9, box)], 6 / 30, [_pose(box, (0.46, 0.40))])
     cur = [e for e in ev if e.type == "cursor"][0]
-    assert cur.x - start[0] == pytest.approx(0.04 / 0.40, abs=1e-3)
+    assert cur.x - start[0] == pytest.approx(0.04 / 0.25, abs=1e-3)
 
 
 def test_검지_끝이_흐리면_박스로_대신하고_튀지_않음():
@@ -264,3 +265,27 @@ def test_다른_손의_포즈는_무시():
     box = (0.4, 0.4, 0.6, 0.8)
     g.update([Detection("one", 0.9, box)], 0.0, [_pose((0.0, 0.0, 0.1, 0.1), (0.05, 0.05))])
     assert g.cursor_source == "box"
+
+
+def test_검지를_접는_중에는_커서_멈춤():
+    """주먹을 쥐기 시작하면 아직 'one' 이어도 박스 위쪽이 내려온다 → 그 순간부터 커서 정지."""
+    from kiosk.gestures import Detection, GestureConfig, GestureInterpreter
+
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    for i in range(6):
+        g.update([Detection("one", 0.9, (0.4, 0.30, 0.6, 0.80))], i / 30)
+    before = g._cursor
+    # 라벨은 아직 one, 박스 위쪽만 0.30 → 0.40 (높이 0.50 → 0.40, 20% 줄어듦)
+    ev = g.update([Detection("one", 0.9, (0.4, 0.40, 0.6, 0.80))], 6 / 30)
+    assert not [e for e in ev if e.type == "cursor"]
+    assert g._cursor == before
+
+
+def test_평소_박스_흔들림은_멈추지_않음():
+    from kiosk.gestures import Detection, GestureConfig, GestureInterpreter
+
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    for i in range(6):
+        g.update([Detection("one", 0.9, (0.4, 0.30, 0.6, 0.80))], i / 30)
+    ev = g.update([Detection("one", 0.9, (0.4, 0.33, 0.6, 0.80))], 6 / 30)  # 높이 6% 변화
+    assert [e for e in ev if e.type == "cursor"]

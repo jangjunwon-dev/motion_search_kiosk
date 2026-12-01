@@ -70,6 +70,16 @@ def pick_box(dets: Sequence[Detection], min_conf: float) -> Optional[Detection]:
     return max(cands, key=lambda d: d.area) if cands else None
 
 
+def imwrite(path: Path, img: np.ndarray, quality: int = 92) -> None:
+    """한글 경로에도 저장되는 imwrite (Windows 의 cv2.imwrite 는 한글 경로면 오류 없이 저장을 안 함)."""
+    import cv2
+
+    ok, buf = cv2.imencode(path.suffix or ".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, quality])
+    if not ok:
+        raise RuntimeError(f"이미지 인코딩 실패: {path}")
+    path.write_bytes(buf.tobytes())
+
+
 def yolo_line(class_id: int, box: Tuple[float, float, float, float]) -> str:
     x1, y1, x2, y2 = (min(1.0, max(0.0, v)) for v in box)
     return f"{class_id} {(x1 + x2) / 2:.6f} {(y1 + y2) / 2:.6f} {x2 - x1:.6f} {y2 - y1:.6f}"
@@ -80,8 +90,6 @@ def autolabel(videos: Iterable[Path], detector, label: str, out: Path,
               val_ratio: float = 0.2, prefix: Optional[str] = None,
               preview_every: int = 5) -> dict:
     """영상들을 라벨링해 out 에 저장. 반환: 통계 (저장 수·건너뛴 수·원래 이름 분포)."""
-    import cv2
-
     if label not in classes:
         raise ValueError(f"--label 은 {list(classes)} 중 하나여야 합니다: {label}")
     class_id = list(classes).index(label)
@@ -110,8 +118,7 @@ def autolabel(videos: Iterable[Path], detector, label: str, out: Path,
                     continue
                 split = "val" if k >= len(frames) - n_val else "train"
                 name = f"{prefix}_{video.stem}_{idx:05d}"
-                cv2.imwrite(str(out / "yolo" / "images" / split / f"{name}.jpg"), frame,
-                            [cv2.IMWRITE_JPEG_QUALITY, 92])
+                imwrite(out / "yolo" / "images" / split / f"{name}.jpg", frame)
                 (out / "yolo" / "labels" / split / f"{name}.txt").write_text(
                     yolo_line(class_id, det.box) + "\n", encoding="utf-8")
                 log.writerow([name, video.name, idx, split, label, det.label, round(det.conf, 3)])
@@ -139,7 +146,7 @@ def _save_preview(path: Path, frame: np.ndarray, det: Detection, label: str) -> 
     cv2.putText(vis, f"{label} (model: {det.label} {det.conf:.2f})", (x1, max(20, y1 - 8)),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 200, 0), 2)
     scale = 480 / max(h, w)
-    cv2.imwrite(str(path), cv2.resize(vis, (int(w * scale), int(h * scale))))
+    imwrite(path, cv2.resize(vis, (int(w * scale), int(h * scale))))
 
 
 def main() -> None:

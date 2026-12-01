@@ -22,9 +22,26 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import ROOT
-from .engine import KioskEngine
+from .engine import KioskEngine, overlay
 
 WEB_DIR = ROOT / "web"
+
+
+class NoCacheMiddleware:
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def send_with_header(message):
+            if message["type"] == "http.response.start":
+                message.setdefault("headers", [])
+                message["headers"] = list(message["headers"]) + [(b"cache-control", b"no-cache")]
+            await send(message)
+
+        await self.app(scope, receive, send_with_header)
 
 
 def create_app(cfg: dict, engine: Optional[KioskEngine] = None) -> FastAPI:
@@ -60,6 +77,11 @@ def create_app(cfg: dict, engine: Optional[KioskEngine] = None) -> FastAPI:
 
     app = FastAPI(title="모션인식 탐색 키오스크", lifespan=lifespan)
     app.state.engine = engine
+
+    # 브라우저가 옛날 app.js·style.css 를 저장해 두고 쓰면 코드를 고쳐도 화면이 안 바뀜
+    # → 응답마다 "저장해 두지 말고 매번 확인" 표시 (Ctrl+F5 안 눌러도 됨)
+    # 미리보기 영상(/video)처럼 끝없는 응답도 그대로 흘려보내도록 순수 ASGI 방식으로 헤더만 추가
+    app.add_middleware(NoCacheMiddleware)
 
     @app.get("/api/status")
     def api_status():
@@ -123,13 +145,15 @@ def create_app(cfg: dict, engine: Optional[KioskEngine] = None) -> FastAPI:
                     fps = 1 / (t - prev) if fps == 0 else 0.8 * fps + 0.2 / (t - prev)
                 prev = t
                 # 모델 추론은 오래 걸리므로 별도 스레드에서 (서버가 멈추지 않게)
-                dets, ms = await asyncio.to_thread(engine.detect_remote, data)
-                for e in interp.update(dets, t):
+                dets, poses, ms = await asyncio.to_thread(engine.detect_remote, data)
+                for e in interp.update(dets, t, poses):
                     await ws.send_text(json.dumps(e.to_dict(), ensure_ascii=False, default=float))
                 await ws.send_text(json.dumps({
                     "type": "status", "backend": engine.detector.name, "camera": True,
                     "remote": True, "fps": round(fps, 1), "latency_ms": round(ms, 1),
                     "hands": len(dets), "gesture": interp.stable_gesture,
+                    "pose": engine.pose is not None, "cursor_source": interp.cursor_source,
+                    **overlay(dets, poses),  # 폰 카메라 창에 그릴 손 박스·관절점
                 }, ensure_ascii=False, default=float))
         except (WebSocketDisconnect, RuntimeError):
             pass

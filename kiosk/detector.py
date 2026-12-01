@@ -16,7 +16,7 @@ from typing import Dict, List, Optional, Sequence
 
 import numpy as np
 
-from .gestures import Detection
+from .gestures import Detection, HandPose
 
 
 class BaseDetector:
@@ -127,6 +127,55 @@ class RFDetrDetector(BaseDetector):
             x1, y1, x2, y2 = xyxy
             out.append(Detection(label, float(c), (x1 / w, y1 / h, x2 / w, y2 / h)))
         return out
+
+
+class YoloHandPose:
+    """손 관절점 21개 포즈 모델 (Ultralytics YOLO26n-pose, training/train_hand_pose.py 로 학습).
+
+    손동작 판정은 하지 않고 '검지 끝이 어디 있는지'만 알려 줌 → 커서·화면 효과용.
+    """
+
+    name = "yolo-pose"
+
+    def __init__(self, model_path: str, conf: float = 0.4, imgsz: int = 640,
+                 device: Optional[str] = None) -> None:
+        from ultralytics import YOLO  # 지연 import
+
+        self.model = YOLO(model_path)
+        self.conf = conf
+        self.imgsz = imgsz
+        self.device = device
+
+    def estimate(self, frame_bgr: np.ndarray) -> List[HandPose]:
+        h, w = frame_bgr.shape[:2]
+        res = self.model.predict(frame_bgr, conf=self.conf, imgsz=self.imgsz,
+                                 device=self.device, verbose=False)[0]
+        if res.boxes is None or res.keypoints is None or len(res.boxes) == 0:
+            return []
+        boxes = res.boxes.xyxy.cpu().numpy()
+        kxy = res.keypoints.xy.cpu().numpy()            # (손 수, 21, 2) 픽셀
+        kconf = res.keypoints.conf
+        kconf = kconf.cpu().numpy() if kconf is not None else np.ones(kxy.shape[:2])
+        out: List[HandPose] = []
+        for (x1, y1, x2, y2), pts, cs in zip(boxes, kxy, kconf):
+            kpts = tuple((px / w, py / h, c) for (px, py), c in zip(pts, cs))
+            out.append(HandPose((x1 / w, y1 / h, x2 / w, y2 / h), kpts))
+        return out
+
+
+def build_pose(cfg: Optional[dict]) -> Optional[YoloHandPose]:
+    """configs/app.yaml 의 pose 항목으로 포즈 모델 생성. 꺼져 있거나 파일이 없으면 None (박스만 사용)."""
+    if not cfg or not cfg.get("enabled", False):
+        return None
+    path = cfg.get("model_path", "")
+    if not Path(path).exists():
+        print(f"[포즈] 모델 파일이 없어 손 관절점 없이 실행합니다: {path}\n"
+              "       → training/train_hand_pose.py 로 학습해 models/ 에 넣으면 검지 끝 커서가 켜져요.")
+        return None
+    pose = YoloHandPose(path, conf=cfg.get("conf", 0.4), imgsz=cfg.get("imgsz", 640),
+                        device=cfg.get("device"))
+    print(f"[포즈] 손 관절점 모델 사용: {Path(path).name}")
+    return pose
 
 
 def build_detector(cfg: dict) -> BaseDetector:

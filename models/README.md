@@ -15,8 +15,13 @@
 | `gesture_yolo26n.pt` | yolo26n.pt | `hagrid_v1` | | | | | | | 🅐 성민수 |
 | `gesture_yolo26s.pt` | yolo26s.pt | `hagrid_v1` | | | | | | | 🅐 성민수 |
 | `gesture_rfdetr_base.pth` | RF-DETR Base | `hagrid_v1` (COCO) | | | | | | | 🅐 성민수 |
+| `hand_pose_yolo26n.pt` (포즈, 손 21점) | yolo26n-pose.pt | Ultralytics Hand Keypoints | | box / pose: | box / pose: | | | | |
 
 측정 방법: `training/evaluate.py` (mAP: test split, 지연: `kiosk/detector.py` 래퍼로 동일 이미지 200장)
+
+포즈 모델은 손동작을 판정하지 않고 **검지 끝(8번 점)으로 커서를 움직이는 보조 모델**입니다.
+`training/train_hand_pose.py` (Colab 노트북 7~8번 셀)로 학습 → `models/hand_pose_yolo26n.pt` 에 두면 키오스크가 자동으로 사용
+(`configs/app.yaml` 의 `pose:`). 파일이 없으면 박스만으로 동작합니다.
 
 ## 🔁 공개 모델 (비교·임시용) — HaGRID 공식 YOLOv10n
 

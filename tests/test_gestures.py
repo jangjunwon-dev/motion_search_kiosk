@@ -1,5 +1,7 @@
 """gestures.py 단위 테스트 — 카메라·모델 없이 제스처 → 명령 변환 규칙을 검증."""
 
+import pytest
+
 from kiosk.gestures import Detection, GestureConfig, GestureInterpreter
 
 FPS = 30
@@ -215,3 +217,50 @@ def test_주먹_쥐는_동안_커서_멈춤_클릭은_직전_위치():
     assert "cursor" not in types(ev)                                  # 커서 안 움직임
     click = [e for e in ev if e.type == "click"]
     assert click and abs(click[0].x - before.x) < 1e-6 and abs(click[0].y - before.y) < 1e-6
+
+
+# ---------------------------------------------------------------- 포즈(검지 끝) 커서
+def _pose(box, tip, conf=0.9):
+    from kiosk.gestures import HandPose
+
+    kpts = [(0.5, 0.5, 0.9)] * 21
+    kpts[8] = (tip[0], tip[1], conf)
+    return HandPose(box, kpts)
+
+
+def test_포즈가_있으면_검지_끝으로_커서():
+    from kiosk.gestures import Detection, GestureConfig, GestureInterpreter
+
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    box = (0.4, 0.4, 0.6, 0.8)
+    for i in range(5):
+        g.update([Detection("one", 0.9, box)], i / 30, [_pose(box, (0.50, 0.40))])
+    assert g.cursor_source == "finger"
+    start = g._cursor
+    # 손 박스는 그대로, 손가락 끝만 카메라 기준 왼쪽으로 4% → 화면에서는 오른쪽으로 (거울)
+    ev = g.update([Detection("one", 0.9, box)], 6 / 30, [_pose(box, (0.46, 0.40))])
+    cur = [e for e in ev if e.type == "cursor"][0]
+    assert cur.x - start[0] == pytest.approx(0.04 / 0.40, abs=1e-3)
+
+
+def test_검지_끝이_흐리면_박스로_대신하고_튀지_않음():
+    from kiosk.gestures import Detection, GestureConfig, GestureInterpreter
+
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    box = (0.4, 0.4, 0.6, 0.8)
+    for i in range(5):
+        g.update([Detection("one", 0.9, box)], i / 30, [_pose(box, (0.52, 0.38))])
+    before = g._cursor
+    ev = g.update([Detection("one", 0.9, box)], 6 / 30, [_pose(box, (0.52, 0.38), conf=0.1)])
+    cur = [e for e in ev if e.type == "cursor"][0]
+    assert g.cursor_source == "box"
+    assert (cur.x, cur.y) == pytest.approx(before, abs=1e-3)  # 기준이 바뀌어도 그 자리
+
+
+def test_다른_손의_포즈는_무시():
+    from kiosk.gestures import Detection, GestureInterpreter
+
+    g = GestureInterpreter()
+    box = (0.4, 0.4, 0.6, 0.8)
+    g.update([Detection("one", 0.9, box)], 0.0, [_pose((0.0, 0.0, 0.1, 0.1), (0.05, 0.05))])
+    assert g.cursor_source == "box"

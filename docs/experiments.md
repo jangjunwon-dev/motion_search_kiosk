@@ -44,12 +44,19 @@
 - 무작위 30장씩 눈으로 확인: `fist` 중 상당수가 실제로는 엄지를 내린 **싫어요**(관절점의 엄지 끝이 손바닥에 찍힘),
   `one` 에도 엄지 내린 손·L자 손이 섞임 → 관절점 라벨이 MediaPipe 자동 생성이라 생기는 오류. **모델 두 번 확인(`--check-model`) 필수**
 - 가리키기(`one`)는 이 데이터에 적음(347개) → 눕힌 검지 등은 직접 찍은 영상(`docs/09`)이 계속 필요
+- **IPN Hand 가리키기 보강** (`autolabel_ipn.py`, 노트북 9-a 셀): 주석 표 기준 '한 손가락 가리키기' 구간
+  train 745개(영상 148개) / val 264개(영상 52개) → 10장면마다 1장, 앞뒤 15% 제외 시 train 11,754 · val 4,358장면 (손을 못 찾은 장면은 빠짐)
+  - 기존 모델이 이 장면들을 `one` 으로 맞힌 비율: Colab 실행 후 `ipn_stats.json` 의 model_said 로 기록 →
+  - 한 손가락 클릭(G01)·더블클릭(G08) 구간도 포함 시 (주석 표 기준): train 1,041구간 · 13,208장면 / val 368구간 · 4,898장면
+- **FreiHAND** (`autolabel_freihand.py`, 9-b 셀): 3D 관절점으로 판정, one·fist 는 전부·나머지는 자세 1,000개 상한 × 배경 4버전.
+  손동작별 자세 수는 Colab 실행 후 `freihand_stats.json` 에서 기록 →
+- **HaGRID 384p 축소판 one·fist 전부** (`prepare_hagrid.py` + `filter_overlap.py`, 9-c 셀): 추가 장수·제외 장수는 실행 후 기록 →
 - 학습·비교 결과 (Colab 노트북 9~11번 셀, HaGRID test / 관절점 val 두 시험):
 
 | 날짜 | 모델 | 데이터 | 두 번 확인 후 사용 장수 | HaGRID test mAP50 | 관절점 val mAP50 | 학습 시간 | 비고 |
 |---|---|---|---|---|---|---|---|
 | | gesture_yolo26n (기존) | hagrid_v1 | - | | | | |
-| | gesture_yolo26n_multi | hagrid_v1 + 관절점 자동 라벨 (+ 직접 찍은 영상) | | | | | |
+| | gesture_yolo26n_multi | hagrid_v1 + 관절점 자동 라벨 + IPN 가리키기·클릭 + FreiHAND + HaGRID one·fist 전부 (+ 직접 찍은 영상) | | | | | |
 
 ## 2. 속도 (`evaluate.py speed`, 200장)
 

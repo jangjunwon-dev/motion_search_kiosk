@@ -26,7 +26,9 @@ def load_config(path: str | Path | None = None) -> Dict[str, Any]:
     for section in ("detector", "pose"):
         for key in ("model_path", "fallback_model_path"):
             mp = (cfg[section] or {}).get(key)
-            if mp and not Path(mp).is_absolute():
+            if isinstance(mp, list):   # 대체 모델은 여러 개(순서대로)일 수 있음
+                cfg[section][key] = [str(p if Path(p).is_absolute() else ROOT / p) for p in mp]
+            elif mp and not Path(mp).is_absolute():
                 cfg[section][key] = str(ROOT / mp)
     return cfg
 

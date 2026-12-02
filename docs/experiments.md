@@ -43,13 +43,27 @@
 - 손바닥이 대부분 → 손동작별 2,000장 상한 (train 사용 3,642장: palm 2,000 · fist 1,213 · one 230 · peace 199)
 - 무작위 30장씩 눈으로 확인: `fist` 중 상당수가 실제로는 엄지를 내린 **싫어요**(관절점의 엄지 끝이 손바닥에 찍힘),
   `one` 에도 엄지 내린 손·L자 손이 섞임 → 관절점 라벨이 MediaPipe 자동 생성이라 생기는 오류. **모델 두 번 확인(`--check-model`) 필수**
+- **2026-12-02 두 번 확인(`--check-model` 공개 모델) 적용 결과** (Colab, 상한 2,000):
+  - train: 규칙 통과 11,938장 중 모델과 불일치 3,645장 제외 → 사용 2,385장 (palm 2,000 · fist 280 · peace 53 · one 52)
+  - val: 규칙 통과 5,130장 중 불일치 3,882장 제외 → 사용 1,248장 (palm 1,109 · fist 101 · one 26 · peace 12)
+  - 불일치 상위 (train): 규칙 palm/모델 못찾음 733 · 규칙 palm/모델 two_up_inverted 662 · **규칙 fist/모델 dislike 342** ·
+    규칙 palm/모델 stop_inverted 238 · 규칙 fist/모델 one 212 · 규칙 palm/모델 middle_finger 165
+  - → 눈으로 본 문제(엄지 내린 '싫어요'가 관절점 규칙으론 '주먹')가 숫자로도 확인됨. 이 데이터는 가리키기·주먹 보강 효과는 작고 손바닥 위주
 - 가리키기(`one`)는 이 데이터에 적음(347개) → 눕힌 검지 등은 직접 찍은 영상(`docs/09`)이 계속 필요
 - **IPN Hand 가리키기 보강** (`autolabel_ipn.py`, 노트북 9-a 셀): 주석 표 기준 '한 손가락 가리키기' 구간
   train 745개(영상 148개) / val 264개(영상 52개) → 10장면마다 1장, 앞뒤 15% 제외 시 train 11,754 · val 4,358장면 (손을 못 찾은 장면은 빠짐)
-  - 기존 모델이 이 장면들을 `one` 으로 맞힌 비율: Colab 실행 후 `ipn_stats.json` 의 model_said 로 기록 →
+  - 2026-12-02 Colab 실행 결과 (가리키기·클릭·더블클릭, 10장면마다 1장, 영상 200개, 15분):
+    저장 train 12,045 · val 4,592장, 손을 못 찾아 건너뜀 1,469장
+  - **공개 모델(HaGRID YOLOv10n)이 이 장면을 `one` 으로 맞힌 비율: train 66.0% · val 63.3%**
+    - 틀린 이름 (train): middle_finger 1,842 · like 432 · fist 421 · little_finger 165
+    - val: middle_finger 699 · fist 244 · like 159 · two_up 81
+    - → 웹캠을 향해 가리키는 손을 3장 중 1장꼴로 다른 손동작으로 착각. 특히 '가운뎃손가락'으로 많이 착각
+      (손가락 하나가 카메라 쪽으로 나온 모양이 비슷). 이 데이터를 추가 학습하는 이유
   - 한 손가락 클릭(G01)·더블클릭(G08) 구간도 포함 시 (주석 표 기준): train 1,041구간 · 13,208장면 / val 368구간 · 4,898장면
 - **FreiHAND** (`autolabel_freihand.py`, 9-b 셀): 3D 관절점으로 판정, one·fist 는 전부·나머지는 자세 1,000개 상한 × 배경 4버전.
-  손동작별 자세 수는 Colab 실행 후 `freihand_stats.json` 에서 기록 →
+  2026-12-02 Colab 실행 결과 (9분): 전체 32,560 자세 판정 palm 15,432 · 애매/기타 13,352 · fist 1,496 · peace 1,416 · one 864
+  → 사용 자세 palm 1,000 · one 864 · fist 1,496 · peace 1,000 (× 배경 4버전)
+  → 사진 train palm 3,596 · one 3,064 · fist 5,456 · peace 3,624 / val palm 404 · one 392 · fist 528 · peace 376
 - **HaGRID 384p 축소판 one·fist 전부** (`prepare_hagrid.py` + `filter_overlap.py`, 9-c 셀): 추가 장수·제외 장수는 실행 후 기록 →
 - 학습·비교 결과 (Colab 노트북 9~11번 셀, HaGRID test / 관절점 val 두 시험):
 

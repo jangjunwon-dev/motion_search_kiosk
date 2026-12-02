@@ -188,8 +188,20 @@ def test_우리_모델이_없으면_공개_모델로_대체(tmp_path, capsys):
     assert resolve_model_path(cfg) == str(ours)          # 둘 다 없음 → 원래 경로(오류 안내용)
     public.write_bytes(b"x")
     assert resolve_model_path(cfg) == str(public)        # 우리 모델 없음 → 공개 모델
-    assert "공개 모델로 실행" in capsys.readouterr().out
+    assert "대신 실행" in capsys.readouterr().out
     ours.write_bytes(b"x")
     assert resolve_model_path(cfg) == str(ours)          # 우리 모델 생기면 그걸 사용
     assert resolve_model_path({"model_path": str(tmp_path / "없음.pt"),
                                "fallback_model_path": None}) == str(tmp_path / "없음.pt")
+
+
+def test_대체_모델_목록은_순서대로(tmp_path):
+    from kiosk.detector import resolve_model_path
+    multi, ours, public = (tmp_path / n for n in ("multi.pt", "ours.pt", "public.pt"))
+    cfg = {"model_path": str(multi), "fallback_model_path": [str(ours), str(public)]}
+    public.write_bytes(b"x")
+    assert resolve_model_path(cfg) == str(public)
+    ours.write_bytes(b"x")
+    assert resolve_model_path(cfg) == str(ours)
+    multi.write_bytes(b"x")
+    assert resolve_model_path(cfg) == str(multi)

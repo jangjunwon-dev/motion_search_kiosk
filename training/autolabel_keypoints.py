@@ -45,9 +45,14 @@ import argparse
 import json
 import math
 import shutil
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:   # python training/xxx.py 로 실행해도 kiosk 패키지를 찾게
+    sys.path.insert(0, str(ROOT))
 
 DEFAULT_CLASSES = ["one", "fist", "palm", "like", "dislike", "peace"]  # prepare_hagrid.py 와 같은 순서
 KEEP = ("one", "fist", "palm", "peace")   # 관절점으로 확실히 판정 가능한 것만

@@ -179,15 +179,19 @@ def build_pose(cfg: Optional[dict]) -> Optional[YoloHandPose]:
 
 
 def resolve_model_path(cfg: dict) -> str:
-    """model_path 파일이 없고 fallback_model_path 가 있으면 그 경로를 돌려줌 (안내 출력)."""
+    """model_path 파일이 없으면 fallback_model_path(경로 하나 또는 목록) 중 처음 있는 파일 (안내 출력)."""
     path = cfg.get("model_path", "")
-    fallback = cfg.get("fallback_model_path")
-    if Path(path).exists() or not fallback or not Path(fallback).exists():
-        return path   # 둘 다 없으면 원래 경로 → 탐지기가 '모델 파일이 없습니다' 안내
-    print(f"[탐지기] {Path(path).name} 이(가) 아직 없어 공개 모델로 실행합니다: "
-          f"{Path(fallback).name}\n"
-          "         → 우리 모델을 models/ 에 넣으면 다음 실행부터 자동으로 그 모델을 씁니다.")
-    return fallback
+    fallback = cfg.get("fallback_model_path") or []
+    if isinstance(fallback, (str, Path)):
+        fallback = [fallback]
+    if Path(path).exists():
+        return path
+    found = next((f for f in fallback if Path(f).exists()), None)
+    if found is None:
+        return path   # 모두 없으면 원래 경로 → 탐지기가 '모델 파일이 없습니다' 안내
+    print(f"[탐지기] {Path(path).name} 이(가) 없어 대신 실행합니다: {Path(found).name}\n"
+          f"         → {Path(path).name} 을(를) models/ 에 넣으면 다음 실행부터 그 모델을 씁니다.")
+    return str(found)
 
 
 def build_detector(cfg: dict) -> BaseDetector:

@@ -145,6 +145,35 @@ def test_유지명령_매핑():
         assert cmd in types(ev)
 
 
+def test_가리키기와_싫어요가_겹치면_이전_명령_안함():
+    """옆으로 든 검지가 가리키기 0.70 / 싫어요 0.72 로 같은 손에 겹쳐 나오는 경우 (실제 화면에서 발견)."""
+    gi = GestureInterpreter()
+    ev, _ = feed(gi, [[hand("dislike", conf=0.72), hand("one", conf=0.70)]] * (FPS * 2))
+    assert "back" not in types(ev) and "hold" not in types(ev)
+
+
+def test_싫어요가_뚜렷하면_겹친_박스가_있어도_이전():
+    gi = GestureInterpreter()
+    ev, _ = feed(gi, [[hand("dislike", conf=0.9), hand("one", conf=0.4)]] * FPS)
+    assert "back" in types(ev)
+
+
+def test_신뢰도_낮은_유지명령은_무시():
+    gi = GestureInterpreter()
+    ev, _ = feed(gi, [[hand("dislike", conf=0.4)]] * (FPS * 2))
+    assert "back" not in types(ev)
+
+
+def test_중간에_다른_이름이_섞이면_유지시간_처음부터():
+    """다수결로는 계속 '싫어요'여도 실제 탐지가 가리키기로 바뀐 장면이 있으면 0.7초를 다시 잰다."""
+    gi = GestureInterpreter()
+    frames = []
+    for _ in range(6):   # 0.5초(15장면) 싫어요 + 1장면 가리키기 → 한 번도 0.7초를 못 채움
+        frames += [[hand("dislike")]] * 15 + [[hand("one")]]
+    ev, _ = feed(gi, frames)
+    assert "back" not in types(ev)
+
+
 def test_손이_사라지면_hand_lost_한번():
     gi = GestureInterpreter()
     ev, _ = feed(gi, [[hand("one")]] * 5 + [[]] * int(FPS * 2))

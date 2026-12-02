@@ -4,8 +4,9 @@
 > 공유 드라이브: [Google Drive `motion_search_kiosk/models`](https://drive.google.com/drive/folders/1q2Haz1n99AqQtkrMhgt8ve6sQu1UChOb)
 
 ## 기본 경로
-- `configs/app.yaml` → `detector.model_path: models/gesture_yolo26n.pt`
-- 이 파일이 아직 없으면 `fallback_model_path` (공개 모델 `YOLOv10n_gestures.pt`)로 **자동 실행**
+- `configs/app.yaml` → `detector.model_path: models/gesture_yolo26n_multi.pt` (여러 자세 데이터 모델)
+- 없으면 `fallback_model_path` 목록 순서대로 자동 실행: `gesture_yolo26n.pt` (🅐 HaGRID 모델) → `YOLOv10n_gestures.pt` (공개 모델)
+- 2026-12-02 현재 `gesture_yolo26n_multi.pt` = Colab 1 epoch 결과 (드라이브 `실험결과/multi_runs/epoch1_last.pt`). 남은 학습 후 교체
 - 다른 파일로 실행: `python -m kiosk --model models/파일명.pt` (직접 지정하면 대체하지 않음)
 - RF-DETR: `python -m kiosk --backend rfdetr --model models/gesture_rfdetr_base.pth`
 

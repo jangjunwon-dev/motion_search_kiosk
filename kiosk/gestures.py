@@ -112,6 +112,8 @@ class GestureConfig:
     swipe_min_dx: float = 0.18       # 구간 내 손바닥 중심 x 이동량 (정규화)
     swipe_max_dy: float = 0.12       # 세로 흔들림 허용치
     hold_s: float = 0.7              # like/dislike/peace 를 이만큼 유지해야 명령
+    hold_min_conf: float = 0.5       # 유지형 명령 손동작의 신뢰도가 이보다 낮은 장면은 유지 시간 초기화
+    hold_ambig_margin: float = 0.2   # 같은 손에 다른 이름 박스가 (신뢰도 - 이 값) 이상이면 '애매' → 초기화
     cooldown_s: float = 0.9          # 명령 직후 재발생 차단 시간
     lost_after_s: float = 1.0        # 손이 안 보인 지 이 시간이 지나면 hand_lost
     same_hand_iou: float = 0.5       # 이만큼 겹치는 박스는 같은 손으로 보고 신뢰도 높은 쪽 선택
@@ -154,6 +156,7 @@ class GestureInterpreter:
         self._anchor: Optional[Tuple[float, float]] = None      # 손을 처음 든 자리 (카메라 좌표)
         self._cursor_hist: Deque[Tuple[float, float, float]] = deque(maxlen=60)  # (t, x, y)
         self._hold_label: Optional[str] = None
+        self._rival_conf: float = 0.0     # 같은 손에 겹친 '다른 이름' 박스 중 최고 신뢰도
         self._hold_start: float = 0.0
         self._cooldown_until: float = 0.0
         self._last_seen_t: Optional[float] = None
@@ -234,7 +237,7 @@ class GestureInterpreter:
             return events
 
         # 유지형 명령
-        hold_evt = self._check_hold(gesture, t)
+        hold_evt = self._check_hold(gesture, t, hand)
         if hold_evt:
             events.append(hold_evt)
         return events
@@ -271,6 +274,7 @@ class GestureInterpreter:
             anchor = max(pointers or cands, key=lambda d: d.area)
         same_hand = [d for d in cands if iou(d.box, anchor.box) >= self.cfg.same_hand_iou]
         hand = max(same_hand, key=lambda d: d.conf)
+        self._rival_conf = max((d.conf for d in same_hand if d.label != hand.label), default=0.0)
         self._lock_box = hand.box
         return hand
 
@@ -406,10 +410,28 @@ class GestureInterpreter:
             return "right" if moved_right_on_screen else "left"
         return None
 
-    def _check_hold(self, gesture: Optional[str], t: float) -> Optional[KioskEvent]:
+    def _hold_frame_ok(self, gesture: str, hand: Optional[Detection]) -> bool:
+        """이번 장면이 유지형 명령(확인·이전·처음으로)으로 '확실한' 장면인가.
+
+        잘못 눌리면 화면이 바뀌어 버리므로, 아래 중 하나라도 해당하면 유지 시간을 처음부터 다시 잰다.
+        - 이번 장면의 실제 탐지 이름이 다름 (다수결로만 이어지고 있는 경우)
+        - 신뢰도가 hold_min_conf 미만
+        - 같은 손에 다른 이름 박스가 비슷한 신뢰도로 겹침 (예: 옆으로 든 검지가 가리키기 0.70 / 싫어요 0.62)
+        """
+        if hand is None or hand.label != gesture:
+            return False
+        if hand.conf < self.cfg.hold_min_conf:
+            return False
+        return self._rival_conf < hand.conf - self.cfg.hold_ambig_margin
+
+    def _check_hold(self, gesture: Optional[str], t: float,
+                    hand: Optional[Detection] = None) -> Optional[KioskEvent]:
         cmd = self.cfg.hold_commands.get(gesture or "")
         if cmd is None:
             self._hold_label = None
+            return None
+        if not self._hold_frame_ok(gesture, hand):
+            self._hold_label = None      # 애매한 장면 → 유지 시간 초기화, 진행 표시도 안 함
             return None
         if self._hold_label != gesture:
             self._hold_label = gesture

@@ -69,6 +69,7 @@ gesture:
 server:
   host: 127.0.0.1
   port: 8000
+  share: true               # 실행하면 휴대폰 링크도 자동 생성 (끄기: --no-share, cloudflared 없으면 안내만)
   max_remote: 4             # 폰 카메라로 동시에 조작할 수 있는 최대 인원 (노트북 성능에 맞게)
 
 log_events: true            # logs/events_*.csv 에 명령 기록 (성능평가용)

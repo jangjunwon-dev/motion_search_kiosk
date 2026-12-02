@@ -2,6 +2,7 @@
 
 --mock     : 카메라·모델 없이 실행 (화면은 키보드·마우스로 조작) — 화면 개발용
 --share    : 다른 사람 휴대폰에서 열 수 있는 https 링크 만들기 (cloudflared 필요)
+             configs/app.yaml 의 server.share: true 면 기본으로 만듦, 끄려면 --no-share
 --no-camera: 노트북 웹캠은 끄고 폰 카메라 접속만 받기 (노트북 부담 줄이기)
 """
 
@@ -61,13 +62,18 @@ def find_cloudflared() -> str | None:
     return None
 
 
-def start_tunnel(port: int) -> subprocess.Popen:
+def start_tunnel(port: int, required: bool = True) -> subprocess.Popen | None:
     """cloudflared 무료 터널로 https 공개 링크를 만듦 (계정·설정 불필요).
 
     노트북의 http://127.0.0.1:port 를 https://xxxx.trycloudflare.com 으로 연결해 줌.
     https 여야 폰 브라우저가 카메라를 켜 줌. 링크는 실행할 때마다 바뀜.
     """
     exe = find_cloudflared()
+    if not exe and not required:
+        # 설정으로 켠 경우엔 키오스크는 그대로 실행하고 안내만
+        print("[키오스크] ⚠️ cloudflared 가 없어 휴대폰 링크 없이 실행합니다.\n"
+              "           설치: winget install --id Cloudflare.cloudflared (설치 후 새 창)")
+        return None
     if not exe:
         raise SystemExit(
             "❌ cloudflared 가 없습니다. PowerShell 에서 설치 후 새 창을 여세요:\n"
@@ -118,6 +124,7 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=None)
     ap.add_argument("--no-browser", action="store_true", help="브라우저 자동 실행 안 함")
     ap.add_argument("--share", action="store_true", help="휴대폰용 https 링크 만들기")
+    ap.add_argument("--no-share", action="store_true", help="휴대폰 링크 만들지 않기")
     ap.add_argument("--no-camera", action="store_true", help="노트북 웹캠 끄기 (폰 접속만)")
     args = ap.parse_args()
 
@@ -145,7 +152,9 @@ def main() -> None:
     print(f"[키오스크] {url} 에서 실행합니다. (탐지기: {cfg['detector']['backend']})")
     if not args.no_browser:
         webbrowser.open(url)
-    tunnel = start_tunnel(port) if args.share else None
+    # 휴대폰 링크: --share 면 반드시, 아니면 설정(server.share)대로, --no-share 면 끔
+    share = args.share or (bool(cfg["server"].get("share", False)) and not args.no_share)
+    tunnel = start_tunnel(port, required=args.share) if share else None
     # timeout_graceful_shutdown: 카메라 미리보기(/video)처럼 계속 열려 있는 연결이 있어도
     # Ctrl+C 후 최대 2초만 기다리고 종료 (Windows 에서 Ctrl+C 가 안 먹던 문제)
     try:

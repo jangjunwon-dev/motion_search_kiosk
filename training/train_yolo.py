@@ -43,7 +43,10 @@ def main() -> None:
         # 조명이 다양한 실내 환경 대비 색 증강을 약간 강하게
         hsv_v=0.5,
     )
-    best = Path(args.project) / args.name / "weights" / "best.pt"
+    # Ultralytics 버전에 따라 결과 폴더가 runs/detect/runs/detect/... 처럼 겹칠 수 있음
+    # → 경로를 짐작하지 않고 trainer 가 실제로 저장한 위치를 사용
+    best = Path(getattr(model.trainer, "best", "") or
+                Path(model.trainer.save_dir) / "weights" / "best.pt")
     if best.exists():
         (ROOT / "models").mkdir(exist_ok=True)
         dst = ROOT / "models" / f"{args.name}.pt"

@@ -65,6 +65,8 @@ python training/autolabel_video.py --video videos/fist_front_R_1.mp4 --label fis
 3. `autolabel_log.csv` 에 어떤 영상·프레임에서 모델이 원래 뭐라고 했는지 남아 있음
 
 ## 학습에 합치기 (🅐 성민수)
+- **Colab 노트북 9~11번 셀이 자동으로 합침**: 드라이브 `data/processed/extra_*/yolo` 를 찾아 HaGRID + 관절점 자동 라벨과 함께 `gesture_yolo26n_multi` 로 학습
+- 손으로 합칠 때는 아래 방법
 - `extra_*/yolo/images/train/*.jpg` → `hagrid_v1/yolo/images/train/`, `labels/train/*.txt` → `hagrid_v1/yolo/labels/train/` (val 도 같은 방식)
 - 파일 이름 앞에 `auto_one_…` 이 붙어 HaGRID 사진과 겹치지 않음
 - 클래스 번호 순서는 `one fist palm like dislike peace` (prepare_hagrid.py 기본값과 같음)

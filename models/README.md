@@ -5,7 +5,8 @@
 
 ## 기본 경로
 - `configs/app.yaml` → `detector.model_path: models/gesture_yolo26n.pt`
-- 다른 파일로 실행: `python -m kiosk --model models/파일명.pt`
+- 이 파일이 아직 없으면 `fallback_model_path` (공개 모델 `YOLOv10n_gestures.pt`)로 **자동 실행**
+- 다른 파일로 실행: `python -m kiosk --model models/파일명.pt` (직접 지정하면 대체하지 않음)
 - RF-DETR: `python -m kiosk --backend rfdetr --model models/gesture_rfdetr_base.pth`
 
 ## 📋 모델 기록 (측정한 값만 기입)

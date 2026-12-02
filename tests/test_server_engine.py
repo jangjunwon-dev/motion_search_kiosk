@@ -179,3 +179,17 @@ def test_QR_결제_그림():
         r = c.get("/api/qr", params={"text": "수업용 데모 · 주문번호 123 · 7,500원"})
         assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml")
         assert "<svg" in r.text and 'xmlns="http://www.w3.org/2000/svg"' in r.text  # <img> 로 보이려면 필요
+
+
+def test_우리_모델이_없으면_공개_모델로_대체(tmp_path, capsys):
+    from kiosk.detector import resolve_model_path
+    ours, public = tmp_path / "gesture_yolo26n.pt", tmp_path / "YOLOv10n_gestures.pt"
+    cfg = {"model_path": str(ours), "fallback_model_path": str(public)}
+    assert resolve_model_path(cfg) == str(ours)          # 둘 다 없음 → 원래 경로(오류 안내용)
+    public.write_bytes(b"x")
+    assert resolve_model_path(cfg) == str(public)        # 우리 모델 없음 → 공개 모델
+    assert "공개 모델로 실행" in capsys.readouterr().out
+    ours.write_bytes(b"x")
+    assert resolve_model_path(cfg) == str(ours)          # 우리 모델 생기면 그걸 사용
+    assert resolve_model_path({"model_path": str(tmp_path / "없음.pt"),
+                               "fallback_model_path": None}) == str(tmp_path / "없음.pt")

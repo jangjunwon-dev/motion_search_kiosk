@@ -24,9 +24,10 @@ def load_config(path: str | Path | None = None) -> Dict[str, Any]:
     cfg.setdefault("pose", {"enabled": False})
     # 상대 경로는 저장소 루트 기준으로
     for section in ("detector", "pose"):
-        mp = (cfg[section] or {}).get("model_path")
-        if mp and not Path(mp).is_absolute():
-            cfg[section]["model_path"] = str(ROOT / mp)
+        for key in ("model_path", "fallback_model_path"):
+            mp = (cfg[section] or {}).get(key)
+            if mp and not Path(mp).is_absolute():
+                cfg[section][key] = str(ROOT / mp)
     return cfg
 
 

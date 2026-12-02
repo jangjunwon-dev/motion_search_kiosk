@@ -80,7 +80,8 @@ def test_변환_결과는_우리_클래스_번호(tmp_path):
     img = np.zeros((32, 32, 3), np.uint8)
     for i, ext in enumerate([(True, False, False, False), (False, False, False, False),
                              (True, False, False, True)]):
-        cv2.imwrite(str(src / "images" / "train" / f"a{i}.jpg"), img)
+        # cv2.imwrite 는 Windows 한글 경로(pytest 임시 폴더 = 한글 테스트 이름)에 저장을 못 함
+        (src / "images" / "train" / f"a{i}.jpg").write_bytes(cv2.imencode(".jpg", img)[1].tobytes())
         (src / "labels" / "train" / f"a{i}.txt").write_text(_line(make_hand(ext, scale=0.5)))
     out = tmp_path / "out"
     stats = convert(src, out)
@@ -116,7 +117,8 @@ def test_불일치_사진은_빼고_기록(tmp_path):
     (src / "images/train").mkdir(parents=True)
     (src / "labels/train").mkdir(parents=True)
     for i in range(2):
-        cv2.imwrite(str(src / f"images/train/b{i}.jpg"), np.zeros((32, 32, 3), np.uint8))
+        jpg = cv2.imencode(".jpg", np.zeros((32, 32, 3), np.uint8))[1].tobytes()
+        (src / f"images/train/b{i}.jpg").write_bytes(jpg)
         (src / f"labels/train/b{i}.txt").write_text(
             _line(make_hand((False, False, False, False), scale=0.5)))
 

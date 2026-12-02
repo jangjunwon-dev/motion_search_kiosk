@@ -67,21 +67,22 @@ EXT_MAX_BEND = 50.0      # 펴짐: PIP·DIP 에서 꺾인 각도 합이 이보�
 CURL_MIN_BEND = 120.0    # 접힘: 꺾인 각도 합이 이보다 큼
 THUMB_OUT_RATIO = 0.9    # 엄지 끝~검지 뿌리 거리 > 손바닥 길이 × 이 값 → 엄지가 나와 있음
 
-Point = Tuple[float, float]
+Point = Sequence[float]   # (x, y) 사진 좌표 또는 (x, y, z) 3D 좌표 — 둘 다 같은 규칙
 
 
 def _dist(a: Point, b: Point) -> float:
-    return math.hypot(a[0] - b[0], a[1] - b[1])
+    return math.sqrt(sum((p - q) ** 2 for p, q in zip(a, b)))
 
 
 def _bend(a: Point, b: Point, c: Point) -> Optional[float]:
     """b 에서 꺾인 각도(도). 일직선 = 0, 완전히 되접힘 = 180. 길이가 0 이면 None."""
-    v1 = (b[0] - a[0], b[1] - a[1])
-    v2 = (c[0] - b[0], c[1] - b[1])
-    n1, n2 = math.hypot(*v1), math.hypot(*v2)
+    v1 = [q - p for p, q in zip(a, b)]
+    v2 = [q - p for p, q in zip(b, c)]
+    n1 = math.sqrt(sum(v * v for v in v1))
+    n2 = math.sqrt(sum(v * v for v in v2))
     if n1 < 1e-6 or n2 < 1e-6:
         return None
-    cos = max(-1.0, min(1.0, (v1[0] * v2[0] + v1[1] * v2[1]) / (n1 * n2)))
+    cos = max(-1.0, min(1.0, sum(p * q for p, q in zip(v1, v2)) / (n1 * n2)))
     return math.degrees(math.acos(cos))
 
 

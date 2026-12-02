@@ -12,6 +12,8 @@ camera:
 detector:
   backend: yolo       # mock / yolo / rfdetr
   model_path: models/gesture_yolo26n.pt   # 저장소 루트 기준 상대경로
+  # 위 파일이 아직 없으면 이 공개 모델로 자동 실행 (--model 로 직접 지정하면 쓰지 않음, null = 끔)
+  fallback_model_path: models/YOLOv10n_gestures.pt
   conf: 0.4
   imgsz: 640
   device: null        # null = 자동(GPU 있으면 GPU), "cpu", "0"

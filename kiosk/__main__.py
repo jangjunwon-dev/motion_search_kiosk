@@ -129,6 +129,7 @@ def main() -> None:
         cfg["detector"]["backend"] = args.backend
     if args.model:
         cfg["detector"]["model_path"] = args.model
+        cfg["detector"]["fallback_model_path"] = None   # 직접 지정한 파일은 대체하지 않음
     if args.camera is not None:
         cfg["camera"]["index"] = args.camera
     if args.video:

@@ -178,6 +178,18 @@ def build_pose(cfg: Optional[dict]) -> Optional[YoloHandPose]:
     return pose
 
 
+def resolve_model_path(cfg: dict) -> str:
+    """model_path 파일이 없고 fallback_model_path 가 있으면 그 경로를 돌려줌 (안내 출력)."""
+    path = cfg.get("model_path", "")
+    fallback = cfg.get("fallback_model_path")
+    if Path(path).exists() or not fallback or not Path(fallback).exists():
+        return path   # 둘 다 없으면 원래 경로 → 탐지기가 '모델 파일이 없습니다' 안내
+    print(f"[탐지기] {Path(path).name} 이(가) 아직 없어 공개 모델로 실행합니다: "
+          f"{Path(fallback).name}\n"
+          "         → 우리 모델을 models/ 에 넣으면 다음 실행부터 자동으로 그 모델을 씁니다.")
+    return fallback
+
+
 def build_detector(cfg: dict) -> BaseDetector:
     """configs/app.yaml 의 detector 항목으로 탐지기 생성."""
     backend = cfg.get("backend", "mock")
@@ -185,7 +197,7 @@ def build_detector(cfg: dict) -> BaseDetector:
     if backend == "mock":
         return MockDetector()
     if backend == "yolo":
-        return YoloDetector(cfg["model_path"], conf=cfg.get("conf", 0.4),
+        return YoloDetector(resolve_model_path(cfg), conf=cfg.get("conf", 0.4),
                             imgsz=cfg.get("imgsz", 640), device=cfg.get("device"),
                             label_map=label_map)
     if backend == "rfdetr":

@@ -93,13 +93,14 @@ python -m kiosk --backend rfdetr --model models/gesture_rfdetr_base.pth
 python -m kiosk --video 시연영상/손동작_테스트.mp4          # 끝나면 반복, 한 번만: --no-loop
 
 # 5) 휴대폰 링크 — 다른 사람이 자기 폰 앞 카메라로 조작 (처음 한 번: winget install --id Cloudflare.cloudflared)
-python -m kiosk --share                 # 노트북 웹캠도 같이 켜짐, 폰만 받으려면 --no-camera 추가
+python -m kiosk                         # 링크는 기본으로 자동 생성 (configs/app.yaml server.share)
+python -m kiosk --no-camera             # 폰만 받기 (노트북 웹캠 끔) / 링크 끄기: --no-share
 ```
 
 **손가락 관절점(선택)**: `models/hand_pose_yolo26n.pt` 가 있으면 자동으로 켜져서 커서가 **검지 끝**을 따라가고, 카메라 창에 손가락 관절이 그려집니다.
 학습은 `training/train_hand_pose.py` (Colab 노트북 7~8번 셀). 없으면 손 박스로 동작합니다.
 
-`--share` 로 실행하면 터미널에 `📱 휴대폰 링크: https://xxxx.trycloudflare.com` 이 나옵니다.
+실행하면 터미널에 `📱 휴대폰 링크: https://xxxx.trycloudflare.com` 이 나옵니다.
 이 주소를 보내면 폰에서 **카메라 켜고 시작** 을 눌러 바로 써 볼 수 있습니다. 링크는 실행할 때마다 바뀌고, 터미널을 끄면 사라집니다.
 
 브라우저가 자동으로 `http://127.0.0.1:8000` 을 엽니다. 전체 화면은 `F11`.

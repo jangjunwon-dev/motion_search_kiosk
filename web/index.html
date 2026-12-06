@@ -187,9 +187,16 @@
 <div class="cam-start" id="cam-start">
   <div class="cam-start-box">
     <div class="cam-start-icon">📷</div>
-    <h2 data-i18n="cs_title">내 휴대폰 카메라로 주문해 보세요</h2>
-    <p data-i18n-html="cs_body">앞 카메라에 손동작을 보여 주면 화면이 움직여요.<br>휴대폰을 세워 두고 <b>가로 화면</b>으로 쓰면 편해요.</p>
+    <h2 id="cs-title" data-i18n="cs_title">내 휴대폰 카메라로 주문해 보세요</h2>
+    <p id="cs-body" data-i18n-html="cs_body">앞 카메라에 손동작을 보여 주면 화면이 움직여요.<br>휴대폰을 세워 두고 <b>가로 화면</b>으로 쓰면 편해요.</p>
+    <!-- 카카오톡 등 앱 안의 브라우저로 열었을 때만 보임 -->
+    <div class="cam-kakao" id="cam-kakao">
+      <p data-i18n-html="cs_kakao">카카오톡 안의 브라우저에서는 카메라가 안 될 수 있어요. <b>크롬·엣지·사파리</b>로 열어 주세요.</p>
+      <button class="cam-sub-btn" id="cam-open-ext" data-i18n="cs_open_ext">다른 브라우저로 열기</button>
+      <button class="cam-sub-btn" id="cam-copy" data-i18n="cs_copy">링크 복사</button>
+    </div>
     <button class="cam-start-btn" id="cam-start-btn" data-i18n="cs_btn">카메라 켜고 시작</button>
+    <button class="cam-sub-btn" id="cam-mouse-btn" data-i18n="cs_mouse">카메라 없이 마우스로 둘러보기</button>
     <p class="cam-start-msg" id="cam-start-msg" data-i18n="cs_msg">카메라 영상은 손동작 인식에만 쓰고 저장하지 않아요.</p>
   </div>
 </div>

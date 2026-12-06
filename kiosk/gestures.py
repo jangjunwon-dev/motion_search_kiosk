@@ -47,6 +47,8 @@ class Detection:
 
 # 손 관절점 번호 (Ultralytics Hand Keypoints = MediaPipe 와 같은 21점 순서)
 #   0 손목 / 1~4 엄지 / 5~8 검지 / 9~12 중지 / 13~16 약지 / 17~20 새끼
+WRIST = 0
+INDEX_PIP = 6
 INDEX_TIP = 8
 HAND_EDGES = ((0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8),
               (5, 9), (9, 10), (10, 11), (11, 12), (9, 13), (13, 14), (14, 15), (15, 16),
@@ -108,6 +110,13 @@ class GestureConfig:
     use_pose_tip: bool = True        # 포즈 모델이 있으면 검지 끝(8번 점)으로 커서 이동
     pose_kpt_conf: float = 0.5       # 검지 끝 점 신뢰도가 이보다 낮으면 박스로 대신
     pose_match_iou: float = 0.3      # 포즈 손 박스와 탐지 손 박스가 이만큼 겹쳐야 같은 손
+    pose_curl_ratio: float = 1.0     # 검지 끝~손목 거리 < 둘째 마디~손목 거리 × 이 값 → 접는 중 → 커서 멈춤 (0 = 끔)
+    pose_curl_drop: float = 0.15     # 검지 펴짐 정도(위 두 거리의 비)가 최근 최대보다 이만큼 줄면 접는 중 (0 = 끔)
+    click_dwell_s: float = 0.2       # 클릭 위치 = 커서가 이 시간 이상 머물렀던 마지막 자리 (버튼을 겨누던 곳)
+    click_dwell_radius: float = 0.04  # '머물렀다' = 이 거리(화면 비율) 안에서만 움직임
+    click_dwell_search_s: float = 1.5  # 머문 자리를 찾는 범위 (멈춘 시각부터 거꾸로)
+    tip_max_jump: float = 0.08       # 검지 끝이 한 장면 사이 이보다 멀리 뛰면 그 장면은 커서에 안 씀 (0 = 끔)
+    click_freeze_lookback_s: float = 0.1  # 클릭 위치 = 커서가 멈추기 시작한 때보다 이만큼 전 위치
     swipe_window_s: float = 0.45     # 스와이프 판정 구간
     swipe_min_dx: float = 0.18       # 구간 내 손바닥 중심 x 이동량 (정규화)
     swipe_max_dy: float = 0.12       # 세로 흔들림 허용치
@@ -167,6 +176,9 @@ class GestureInterpreter:
         self._heights: Deque[Tuple[float, float]] = deque(maxlen=30)
         self._pointer_heights: Deque[Tuple[float, float]] = deque(maxlen=60)  # 가리키던 때 박스 높이 기록
         self.cursor_source = "box"
+        self._last_tip: Optional[Tuple[str, float, float]] = None   # 직전 커서 기준점 (출처, x, y)
+        self._freeze_t: Optional[float] = None   # 가리키다가 커서를 멈춘 시각 (클릭 위치 기준)
+        self._ext_hist: Deque[Tuple[float, float]] = deque(maxlen=30)  # (t, 검지 펴짐 정도)
         self.active_box: Optional[Tuple[float, float, float, float]] = None  # 지금 따라가는 손 (화면 표시용)
         self._lock_box: Tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)   # 커서를 무엇으로 움직였는지: finger(검지 끝) / box(손 박스)
 
@@ -192,6 +204,9 @@ class GestureInterpreter:
                 self._cursor_hist.clear()
                 self._heights.clear()
                 self._pointer_heights.clear()
+                self._last_tip = None
+                self._freeze_t = None
+                self._ext_hist.clear()
                 self.stable_gesture = None
                 events.append(KioskEvent("hand_lost"))
             return events
@@ -210,11 +225,26 @@ class GestureInterpreter:
             self._pointer_heights.append((t, hand.box[3] - hand.box[1]))
         if gesture in self.cfg.pointer_labels:
             self._last_pointer_t = t
-            if hand.label in self.cfg.pointer_labels and not self._curling(hand, t):
-                cx, cy = self._update_cursor(hand)
+            # 커서를 멈추는 경우 (주먹 쥐는 중 → 클릭할 곳이 밀리지 않게)
+            #   ① 이번 장면이 이미 다른 모양  ② 박스 높이가 갑자기 줄어듦
+            #   ③ 관절점상 검지가 접힘        ④ 검지 끝 좌표가 한 장면 만에 크게 튐
+            # ②는 매 장면 높이 기록이 필요해서 항상 먼저 계산한다
+            curling = self._curling(hand, t)
+            moved = None
+            if hand.label in self.cfg.pointer_labels and not curling \
+                    and not self._finger_curled(hand, t):
+                moved = self._update_cursor(hand)
+            if moved is None:
+                if self._freeze_t is None and self._cursor is not None:
+                    self._freeze_t = t
+            else:
+                self._freeze_t = None
+                cx, cy = moved
                 self._cursor_hist.append((t, cx, cy))
                 events.append(KioskEvent("cursor", x=cx, y=cy, gesture=gesture,
                                          conf=round(hand.conf, 3)))
+        elif gesture not in self.cfg.grab_labels:
+            self._freeze_t = None
 
         if t < self._cooldown_until:
             return events
@@ -224,7 +254,17 @@ class GestureInterpreter:
                 and self._last_pointer_t is not None
                 and t - self._last_pointer_t <= self.cfg.click_window_s
                 and self._cursor is not None and self._really_closed(hand, t)):
-            cx, cy = self._click_point(t)
+            end_t = self._freeze_t if self._freeze_t is not None else t
+            # 1순위: 멈추기 전 커서가 잠깐 머물던 자리 (= 버튼을 겨누던 곳)
+            # 2순위: 멈춘 시각(없으면 지금)보다 조금 전 위치
+            dwell = self._dwell_point(end_t)
+            if dwell is not None:
+                cx, cy = dwell
+            elif self._freeze_t is not None:
+                cx, cy = self._point_at(self._freeze_t - self.cfg.click_freeze_lookback_s)
+            else:
+                cx, cy = self._click_point(t)
+            self._freeze_t = None
             events.append(KioskEvent("click", x=cx, y=cy, gesture=gesture))
             self._start_cooldown(t)
             return events
@@ -296,7 +336,31 @@ class GestureInterpreter:
 
     def _click_point(self, t: float) -> Tuple[float, float]:
         """클릭 위치 = click_lookback_s 전에 가리키던 곳 (손을 쥐기 시작하기 전)."""
-        target_t = t - self.cfg.click_lookback_s
+        return self._point_at(t - self.cfg.click_lookback_s)
+
+    def _dwell_point(self, end_t: float) -> Optional[Tuple[float, float]]:
+        """end_t 이전 click_dwell_search_s 안에서, 커서가 click_dwell_s 이상
+        click_dwell_radius 안에 머물렀던 가장 최근 자리. 없으면 None."""
+        c = self.cfg
+        if c.click_dwell_s <= 0:
+            return None
+        hist = [h for h in self._cursor_hist if end_t - c.click_dwell_search_s <= h[0] <= end_t]
+        for i in range(len(hist) - 1, -1, -1):      # 최근 것부터
+            ti, xi, yi = hist[i]
+            j, ok = i, True
+            # ti 기준 click_dwell_s 전까지의 점들이 모두 반경 안인가
+            while j > 0 and ti - hist[j - 1][0] <= c.click_dwell_s:
+                j -= 1
+                if math.hypot(hist[j][1] - xi, hist[j][2] - yi) > c.click_dwell_radius:
+                    ok = False
+                    break
+            # 구간이 기록으로 다 채워졌는지 (더 오래된 점이 있거나, 첫 점부터 충분히 길게)
+            if ok and (j > 0 or ti - hist[0][0] >= c.click_dwell_s):
+                return (xi, yi)
+        return None
+
+    def _point_at(self, target_t: float) -> Tuple[float, float]:
+        """target_t 시각(또는 그 직전)의 커서 위치. 기록이 모두 그 뒤면 가장 오래된 위치."""
         point = self._cursor
         for ht, hx, hy in self._cursor_hist:   # 오래된 것부터
             if ht <= target_t:
@@ -352,23 +416,70 @@ class GestureInterpreter:
         recent_max = max(hh for _, hh in self._heights)
         return h < (1.0 - self.cfg.curl_shrink) * recent_max
 
-    def fingertip(self, hand: Detection) -> Optional[Tuple[float, float]]:
-        """이 손과 겹치는 포즈 결과의 검지 끝 좌표. 없거나 흐릿하면 None."""
+    def _pose_of(self, hand: Detection) -> Optional[HandPose]:
+        """이 손과 가장 많이 겹치는 포즈 결과. 충분히 안 겹치면 None."""
         if not self.cfg.use_pose_tip or not self._poses:
             return None
         best = max(self._poses, key=lambda p: iou(p.box, hand.box))
         if iou(best.box, hand.box) < self.cfg.pose_match_iou or len(best.kpts) <= INDEX_TIP:
             return None
+        return best
+
+    def _finger_curled(self, hand: Detection, t: float) -> bool:
+        """관절점으로 본 '검지를 접는 중' 여부.
+
+        검지를 펴면 끝(8번)이 둘째 마디(6번)보다 손목(0번)에서 멀고,
+        주먹을 쥐기 시작하면 끝이 손바닥 쪽으로 말려 들어와 손목에 더 가까워진다.
+        펴짐 정도 = (끝~손목) / (둘째 마디~손목). 손 크기·거리와 상관없는 비율이다.
+          · 펴짐 정도 < pose_curl_ratio            → 이미 반쯤 접힘
+          · 최근 최대보다 pose_curl_drop 이상 감소 → 접기 시작함 (더 일찍 잡음)
+        손동작 모델이 아직 'one' 이라고 해도 이 순간부터 커서를 멈춘다.
+        """
+        if self.cfg.pose_curl_ratio <= 0 and self.cfg.pose_curl_drop <= 0:
+            return False
+        pose = self._pose_of(hand)
+        if pose is None:
+            return False
+        wx, wy, wc = pose.kpts[WRIST]
+        px, py, pc = pose.kpts[INDEX_PIP]
+        tx, ty, tc = pose.kpts[INDEX_TIP]
+        k = self.cfg.pose_kpt_conf
+        if min(wc, pc, tc) < k:
+            return False
+        pip_d = math.hypot(px - wx, py - wy)
+        if pip_d < 0.01:        # 관절점이 뭉쳐 있으면 판단하지 않음
+            return False
+        ext = math.hypot(tx - wx, ty - wy) / pip_d
+        while self._ext_hist and t - self._ext_hist[0][0] > self.cfg.curl_window_s:
+            self._ext_hist.popleft()
+        self._ext_hist.append((t, ext))
+        if ext < self.cfg.pose_curl_ratio:
+            return True
+        recent_max = max(e for _, e in self._ext_hist)
+        return self.cfg.pose_curl_drop > 0 and ext < (1.0 - self.cfg.pose_curl_drop) * recent_max
+
+    def fingertip(self, hand: Detection) -> Optional[Tuple[float, float]]:
+        """이 손과 겹치는 포즈 결과의 검지 끝 좌표. 없거나 흐릿하면 None."""
+        best = self._pose_of(hand)
+        if best is None:
+            return None
         x, y, c = best.kpts[INDEX_TIP]
         return (x, y) if c >= self.cfg.pose_kpt_conf else None
 
-    def _update_cursor(self, hand: Detection) -> Tuple[float, float]:
+    def _update_cursor(self, hand: Detection) -> Optional[Tuple[float, float]]:
+        """커서를 한 장면만큼 옮긴다. 기준점이 갑자기 튄 장면이면 옮기지 않고 None."""
         x1, y1, x2, y2 = hand.box
         # 박스만 있을 때: 검지 끝은 박스 위쪽에 있으므로 위쪽 20% 지점을 포인터로 사용
         box_tip = ((x1 + x2) / 2, y1 + 0.2 * (y2 - y1))
         finger = self.fingertip(hand)
         tip = finger or box_tip
         source = "finger" if finger else "box"
+        # 튐 방지: 같은 출처끼리 한 장면 만에 tip_max_jump 이상 움직이면 이번 장면은 건너뜀
+        # (진짜로 빨리 움직인 거라면 다음 장면부터는 가까우므로 바로 따라감)
+        last, self._last_tip = self._last_tip, (source, tip[0], tip[1])
+        if (self.cfg.tip_max_jump > 0 and last is not None and last[0] == source
+                and math.hypot(tip[0] - last[1], tip[1] - last[2]) > self.cfg.tip_max_jump):
+            return None
         rng = self.cfg.pose_cursor_range if source == "finger" else self.cfg.cursor_range
         # 박스 ↔ 검지 끝으로 기준이 바뀌는 순간(감도도 다름) 커서가 튀지 않게:
         # 직전 '기준점에서 떨어진 정도'가 그대로 유지되도록 기준점을 다시 잡음

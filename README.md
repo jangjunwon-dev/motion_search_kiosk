@@ -83,6 +83,8 @@ python scripts/check_env.py           # 환경 점검 — 전부 ✅ 여야 함
 # 1) mock 모드 — 카메라·모델 없이 화면만 (마우스 = 손 커서, ←/→ = 스와이프, Enter = 확인, Backspace = 뒤로, H = 처음, P = 카메라 미리보기)
 python -m kiosk --mock
 
+# 웹 버전 (서버 없이, 항상 열림): https://jangjunwon-dev.github.io/motion_search_kiosk/
+#   모델을 바꾸면 python -m kiosk.export_web → web/models/*.onnx 커밋
 # 2) 실제 모드 — 웹캠 + 학습한 YOLO 모델 (models/gesture_yolo26n_multi.pt, 없으면 다른 모델로 자동)
 python -m kiosk
 

@@ -49,6 +49,9 @@ from training.autolabel_video import (DEFAULT_CLASSES, _save_preview, imwrite,  
 #    검지를 까딱일 때 주먹으로 오인식해 잘못 눌리는 것을 줄임)
 POINT_ONE = 2
 ONE_FINGER = (2, 4, 11)
+# 기본은 2번(검지로 가리키기)만. 4·11번(클릭·더블클릭)은 검지를 '까딱 접는' 장면이 섞여
+# 각진 주먹까지 one 으로 배우는 원인이 됐다 (v2 모델: 주먹 → one 오답 67%, docs/experiments.md)
+POINT_ONLY = (2,)
 Segment = Tuple[str, int, int, int]   # (영상이름, 클래스번호, 시작, 끝)
 
 
@@ -98,7 +101,7 @@ def read_frames(video: Path, numbers: Sequence[int]) -> Iterator[Tuple[int, np.n
 
 
 def autolabel_ipn(videos: Path, annot: Path, out: Path, detector, label: str = "one",
-                  class_ids: Sequence[int] = ONE_FINGER, every: int = 10,
+                  class_ids: Sequence[int] = POINT_ONLY, every: int = 10,
                   min_conf: float = 0.25, classes: Sequence[str] = DEFAULT_CLASSES,
                   max_videos: int = 0, preview_every: int = 20) -> Dict:
     """IPN 주석의 지정 클래스 구간 → <label> 박스 라벨.
@@ -163,21 +166,55 @@ def autolabel_ipn(videos: Path, annot: Path, out: Path, detector, label: str = "
     return stats
 
 
+def prune_to_classes(out: Path, annot: Path, class_ids: Sequence[int] = POINT_ONLY) -> Dict:
+    """이미 만든 IPN 데이터에서 class_ids 구간이 아닌 장면을 지움 (다시 받지 않고 고치기).
+
+    파일 이름 ipn_<label>_<영상이름(# 제거)>_<장면번호>.jpg 로 어느 구간인지 찾는다.
+    """
+    allowed = set()
+    for fname in ("trainlistall.txt", "vallistall.txt"):
+        for name, cid, s, e in read_annotations(annot / fname):
+            if cid in class_ids:
+                key = name.replace("#", "")
+                allowed.update((key, i) for i in range(s, e + 1))
+    removed = kept = 0
+    for img in sorted((out / "yolo" / "images").rglob("ipn_*.jpg")):
+        body = img.stem.split("_", 2)[2]          # ipn_one_<영상>_<번호> → <영상>_<번호>
+        video, num = body.rsplit("_", 1)
+        if (video, int(num)) in allowed:
+            kept += 1
+            continue
+        img.unlink()
+        lbl = out / "yolo" / "labels" / img.parent.name / f"{img.stem}.txt"
+        if lbl.exists():
+            lbl.unlink()
+        removed += 1
+    print(f"✂️ IPN 정리: {kept}장 남김, {removed}장 지움 (남긴 IPN 클래스 {list(class_ids)})")
+    return {"kept": kept, "removed": removed}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="IPN Hand 가리키기 구간 → YOLO 학습 데이터")
-    ap.add_argument("--videos", type=Path, required=True, help="IPN 영상 폴더 (.avi/.mp4)")
+    ap.add_argument("--videos", type=Path, default=None, help="IPN 영상 폴더 (.avi/.mp4)")
     ap.add_argument("--annot", type=Path, required=True,
                     help="annotation_ipnGesture 폴더 (trainlistall.txt, vallistall.txt)")
     ap.add_argument("--out", type=Path, default=Path("data/processed/ipn_point"))
     ap.add_argument("--model", default=str(ROOT / "models" / "YOLOv10n_gestures.pt"),
                     help="손 위치를 찾을 모델 (이름은 무시하고 위치만 씀)")
     ap.add_argument("--every", type=int, default=10, help="몇 장면마다 1장 (30fps → 초당 3장)")
-    ap.add_argument("--classes-ipn", nargs="+", type=int, default=list(ONE_FINGER),
+    ap.add_argument("--classes-ipn", nargs="+", type=int, default=list(POINT_ONLY),
                     help="쓸 IPN 클래스 번호 (2 가리키기, 4 클릭, 11 더블클릭 — 모두 검지 하나)")
     ap.add_argument("--min-conf", type=float, default=0.25)
     ap.add_argument("--max-videos", type=int, default=0, help="시험용: 앞의 영상 몇 개만 (0=전부)")
     ap.add_argument("--device", default=None)
+    ap.add_argument("--prune-only", action="store_true",
+                    help="새로 만들지 않고, 이미 만든 --out 에서 --classes-ipn 구간이 아닌 사진만 지움")
     args = ap.parse_args()
+    if args.prune_only:
+        prune_to_classes(args.out, args.annot, args.classes_ipn)
+        return
+    if args.videos is None:
+        ap.error("--videos 가 필요합니다 (--prune-only 가 아니면)")
 
     from kiosk.config import load_config
     from kiosk.detector import YoloDetector

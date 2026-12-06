@@ -4,3 +4,5 @@
 ultralytics>=8.3.200         # YOLO26 지원 버전
 rfdetr>=1.2                  # RF-DETR (비교 실험)
 supervision>=0.25            # RF-DETR mAP 계산
+onnx>=1.17                   # 웹 버전용 ONNX 변환 (python -m kiosk.export_web)
+onnxslim>=0.1.50             # ONNX 정리 (Ultralytics export simplify)

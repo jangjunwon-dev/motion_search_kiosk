@@ -87,6 +87,8 @@
   "enabled": true,
   "model": "models/hand_pose.onnx",
   "imgsz": 416,
-  "conf": 0.4
+  "conf": 0.25,
+  "crop": true,
+  "crop_scale": 1.8
  }
 }

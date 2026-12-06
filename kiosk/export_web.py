@@ -39,7 +39,8 @@ def web_config(cfg: Dict[str, Any], names: Optional[list] = None, imgsz: int = 4
             "names": names or [], "label_map": det.get("label_map") or {},
         },
         "pose": {"enabled": bool(pose_on), "model": POSE_ONNX, "imgsz": imgsz,
-                 "conf": pose.get("conf", 0.4)},
+                 "conf": pose.get("conf", 0.4), "crop": bool(pose.get("crop", True)),
+                 "crop_scale": pose.get("crop_scale", 1.8)},
     }
 
 

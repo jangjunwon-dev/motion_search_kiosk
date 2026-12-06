@@ -59,6 +59,28 @@
     return out;
   }
 
+  // 손 박스(0~1) 주변 정사각형 [x0, y0, 한 변] 픽셀 — kiosk/detector.py pose_crop_region 과 같은 계산
+  // (관절점 모델은 크게 찍힌 손으로 학습돼 화면 전체 속 작은 손은 신뢰도가 낮음 → 손 주변만 크게)
+  function poseCropRegion(box, w, h, scale) {
+    const [x1, y1, x2, y2] = box;
+    let side = Math.max((x2 - x1) * w, (y2 - y1) * h) * scale;
+    side = Math.round(Math.min(Math.max(side, 32), Math.min(w, h)));
+    const cx = (x1 + x2) / 2 * w, cy = (y1 + y2) / 2 * h;
+    const x0 = Math.round(Math.min(Math.max(cx - side / 2, 0), w - side));
+    const y0 = Math.round(Math.min(Math.max(cy - side / 2, 0), h - side));
+    return [x0, y0, side];
+  }
+
+  // 잘라낸 사진 기준 0~1 관절점 → 원래 사진 기준 0~1
+  function uncropPoses(poses, region, w, h) {
+    const [x0, y0, side] = region;
+    const fx = (v) => (x0 + v * side) / w, fy = (v) => (y0 + v * side) / h;
+    return poses.map((p) => ({
+      box: [fx(p.box[0]), fy(p.box[1]), fx(p.box[2]), fy(p.box[3])],
+      kpts: p.kpts.map(([x, y, c]) => [fx(x), fy(y), c]),
+    }));
+  }
+
   // 관절점 출력 → [{box, kpts: [[x, y, c] ...]}]
   function parsePoses(data, dims, lb, conf) {
     const [, n, k] = dims;
@@ -145,8 +167,27 @@
       return new root.ort.Tensor("float32", toTensorData(rgba, size), [1, 3, size, size]);
     }
 
+    // 손 주변만 잘라 관절점 모델 입력으로 (정사각형이라 여백 없이 꽉 참)
+    _poseTensor(video, region) {
+      const size = this.cfg.pose.imgsz;
+      if (!this.pcanvas) {
+        this.pcanvas = document.createElement("canvas");
+        this.pcanvas.width = size;
+        this.pcanvas.height = size;
+        this.pctx = this.pcanvas.getContext("2d", { willReadFrequently: true });
+      }
+      const [x0, y0, side] = region;
+      const lb = letterboxParams(side, side, size);
+      this.pctx.fillStyle = "rgb(114,114,114)";
+      this.pctx.fillRect(0, 0, size, size);
+      this.pctx.drawImage(video, x0, y0, side, side, lb.left, lb.top, lb.nw, lb.nh);
+      const rgba = this.pctx.getImageData(0, 0, size, size).data;
+      return { x: new root.ort.Tensor("float32", toTensorData(rgba, size), [1, 3, size, size]), lb };
+    }
+
     // 카메라 1장 → {dets, poses, ms}. 손이 있을 때만 관절점 모델 실행 (서버와 같음)
-    async detect(video) {
+    // activeBox: 지금 조작 중인 손 (있으면 그 손 주변을 관절점 모델로 봄)
+    async detect(video, activeBox) {
       const t0 = performance.now();
       const x = this._tensor(video);
       const d = this.cfg.detector;
@@ -155,9 +196,20 @@
       const dets = parseDetections(o.data, o.dims, this.lb, d.conf, d.names, d.label_map || {});
       let poses = [];
       if (this.pose && dets.length) {
-        const rp = await this.pose.run({ [this.pose.inputNames[0]]: x });
-        const op = rp[this.pose.outputNames[0]];
-        poses = parsePoses(op.data, op.dims, this.lb, this.cfg.pose.conf);
+        const pc = this.cfg.pose;
+        if (pc.crop !== false) {
+          const W = video.videoWidth, H = video.videoHeight;
+          const target = pickPoseTarget(dets, activeBox);
+          const region = poseCropRegion(target, W, H, pc.crop_scale || 1.8);
+          const { x: px, lb } = this._poseTensor(video, region);
+          const rp = await this.pose.run({ [this.pose.inputNames[0]]: px });
+          const op = rp[this.pose.outputNames[0]];
+          poses = uncropPoses(parsePoses(op.data, op.dims, lb, pc.conf), region, W, H);
+        } else {
+          const rp = await this.pose.run({ [this.pose.inputNames[0]]: x });
+          const op = rp[this.pose.outputNames[0]];
+          poses = parsePoses(op.data, op.dims, this.lb, pc.conf);
+        }
       }
       const ms = performance.now() - t0;
       // 아주 느린 기기: 관절점 모델을 끄고 손 박스만으로 (커서는 박스 위쪽으로)
@@ -167,7 +219,28 @@
     }
   }
 
-  const api = { LocalAI, letterboxParams, toTensorData, parseDetections, parsePoses, ORT_VERSION };
+  // 관절점을 볼 손: 조작 중인 손과 겹치는 박스, 없으면 가장 큰 박스 (kiosk/engine.py _pose_target)
+  function pickPoseTarget(dets, active) {
+    const iou = (a, b) => {
+      const ix = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]));
+      const iy = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+      const inter = ix * iy;
+      const u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter;
+      return u > 0 ? inter / u : 0;
+    };
+    if (active) {
+      let best = dets[0];
+      for (const d of dets) if (iou(d.box, active) > iou(best.box, active)) best = d;
+      if (iou(best.box, active) > 0.1) return best.box;
+    }
+    let big = dets[0];
+    const area = (b) => (b[2] - b[0]) * (b[3] - b[1]);
+    for (const d of dets) if (area(d.box) > area(big.box)) big = d;
+    return big.box;
+  }
+
+  const api = { LocalAI, letterboxParams, toTensorData, parseDetections, parsePoses,
+    poseCropRegion, uncropPoses, pickPoseTarget, ORT_VERSION };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.LocalAIKit = api;
 })(typeof window !== "undefined" ? window : globalThis);

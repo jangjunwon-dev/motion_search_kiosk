@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -129,6 +129,26 @@ class RFDetrDetector(BaseDetector):
         return out
 
 
+def pose_crop_region(box: Tuple[float, float, float, float], w: int, h: int,
+                     scale: float = 1.8) -> Tuple[int, int, int]:
+    """손 박스(0~1) 주변을 정사각형으로 넓힌 잘라낼 영역 (x0, y0, 한 변) — 픽셀, 사진 안으로 맞춤.
+
+    관절점 모델은 손이 크게 찍힌 사진으로 학습돼 웹캠 전체 화면 속 작은 손에는 신뢰도가 낮다
+    (실측 0.28 < 기준 0.4 → 관절점이 전부 버려짐). 손 주변만 잘라 크게 보여 주면 해결된다.
+    web/local_ai.js 의 poseCropRegion 과 같은 계산.
+    """
+    x1, y1, x2, y2 = box
+    side = max((x2 - x1) * w, (y2 - y1) * h) * scale
+    def rnd(v: float) -> int:    # JS Math.round 와 같게 (0.5 는 항상 올림)
+        return int(np.floor(v + 0.5))
+
+    side = rnd(min(max(side, 32.0), float(min(w, h))))
+    cx, cy = (x1 + x2) / 2 * w, (y1 + y2) / 2 * h
+    x0 = rnd(min(max(cx - side / 2, 0.0), float(w - side)))
+    y0 = rnd(min(max(cy - side / 2, 0.0), float(h - side)))
+    return x0, y0, side
+
+
 class YoloHandPose:
     """손 관절점 21개 포즈 모델 (Ultralytics YOLO26n-pose, training/train_hand_pose.py 로 학습).
 
@@ -138,18 +158,35 @@ class YoloHandPose:
     name = "yolo-pose"
 
     def __init__(self, model_path: str, conf: float = 0.4, imgsz: int = 640,
-                 device: Optional[str] = None) -> None:
+                 device: Optional[str] = None, crop: bool = True, crop_scale: float = 1.8,
+                 crop_imgsz: int = 320) -> None:
         from ultralytics import YOLO  # 지연 import
 
         self.model = YOLO(model_path)
         self.conf = conf
         self.imgsz = imgsz
         self.device = device
+        self.crop = crop
+        self.crop_scale = crop_scale
+        self.crop_imgsz = crop_imgsz
 
-    def estimate(self, frame_bgr: np.ndarray) -> List[HandPose]:
+    def estimate(self, frame_bgr: np.ndarray,
+                 hand_box: Optional[Tuple[float, float, float, float]] = None) -> List[HandPose]:
+        """hand_box(손동작 모델이 찾은 손, 0~1)가 있고 crop 이 켜져 있으면 그 주변만 잘라서 추정."""
         h, w = frame_bgr.shape[:2]
+        if self.crop and hand_box is not None:
+            x0, y0, side = pose_crop_region(hand_box, w, h, self.crop_scale)
+            sub = frame_bgr[y0:y0 + side, x0:x0 + side]
+            res = self.model.predict(sub, conf=self.conf, imgsz=self.crop_imgsz,
+                                     device=self.device, verbose=False)[0]
+            return self._to_poses(res, w, h, x0, y0)
         res = self.model.predict(frame_bgr, conf=self.conf, imgsz=self.imgsz,
                                  device=self.device, verbose=False)[0]
+        return self._to_poses(res, w, h)
+
+    @staticmethod
+    def _to_poses(res, w: int, h: int, x0: int = 0, y0: int = 0) -> List[HandPose]:
+        """Ultralytics 결과(잘라낸 사진 기준 픽셀) → 원래 사진 기준 0~1 HandPose 목록."""
         if res.boxes is None or res.keypoints is None or len(res.boxes) == 0:
             return []
         boxes = res.boxes.xyxy.cpu().numpy()
@@ -158,8 +195,9 @@ class YoloHandPose:
         kconf = kconf.cpu().numpy() if kconf is not None else np.ones(kxy.shape[:2])
         out: List[HandPose] = []
         for (x1, y1, x2, y2), pts, cs in zip(boxes, kxy, kconf):
-            kpts = tuple((px / w, py / h, c) for (px, py), c in zip(pts, cs))
-            out.append(HandPose((x1 / w, y1 / h, x2 / w, y2 / h), kpts))
+            kpts = tuple(((px + x0) / w, (py + y0) / h, c) for (px, py), c in zip(pts, cs))
+            out.append(HandPose(((x1 + x0) / w, (y1 + y0) / h, (x2 + x0) / w, (y2 + y0) / h),
+                                kpts))
         return out
 
 
@@ -173,7 +211,9 @@ def build_pose(cfg: Optional[dict]) -> Optional[YoloHandPose]:
               "       → training/train_hand_pose.py 로 학습해 models/ 에 넣으면 검지 끝 커서가 켜져요.")
         return None
     pose = YoloHandPose(path, conf=cfg.get("conf", 0.4), imgsz=cfg.get("imgsz", 640),
-                        device=cfg.get("device"))
+                        device=cfg.get("device"), crop=cfg.get("crop", True),
+                        crop_scale=cfg.get("crop_scale", 1.8),
+                        crop_imgsz=cfg.get("crop_imgsz", 320))
     print(f"[포즈] 손 관절점 모델 사용: {Path(path).name}")
     return pose
 

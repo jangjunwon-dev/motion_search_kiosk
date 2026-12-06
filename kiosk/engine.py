@@ -17,7 +17,7 @@ import numpy as np
 
 from .config import ROOT, gesture_config
 from .detector import BaseDetector, YoloHandPose, build_detector, build_pose
-from .gestures import Detection, GestureInterpreter, HandPose
+from .gestures import Detection, GestureInterpreter, HandPose, iou
 
 EventCallback = Callable[[dict], None]
 
@@ -121,8 +121,18 @@ class KioskEngine:
         t0 = time.perf_counter()
         with self._detect_lock:  # 웹캠 루프와 폰 여러 대가 모델을 같이 쓰므로 한 번에 하나씩
             dets = self.detector.detect(frame_bgr)
-            poses = self.pose.estimate(frame_bgr) if self.pose and dets else []
+            poses = (self.pose.estimate(frame_bgr, self._pose_target(dets))
+                     if self.pose and dets else [])
         return dets, poses, (time.perf_counter() - t0) * 1000.0
+
+    def _pose_target(self, dets: List[Detection]) -> tuple:
+        """관절점을 볼 손: 지금 조작 중인 손과 겹치는 박스, 없으면 가장 큰 박스."""
+        active = self.interpreter.active_box
+        if active is not None:
+            best = max(dets, key=lambda d: iou(d.box, active))
+            if iou(best.box, active) > 0.1:
+                return best.box
+        return max(dets, key=lambda d: d.area).box
 
     def detect_remote(self, jpeg: bytes) -> tuple[List[Detection], List[HandPose], float]:
         """폰이 보낸 JPEG 1장 → 탐지·포즈 결과와 소요 시간(ms). 노트북 웹캠과 같은 모델을 씀."""

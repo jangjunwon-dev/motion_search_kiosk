@@ -32,8 +32,13 @@ detector:
 pose:
   enabled: true
   model_path: models/hand_pose_yolo26n.pt   # training/train_hand_pose.py 결과
-  conf: 0.4
-  imgsz: 640          # 학습한 크기와 같게 (느리면 480 으로 — 정확도 조금 낮아짐)
+  conf: 0.25          # 손동작 박스와 겹치는 손만 쓰고 관절점마다 신뢰도(pose_kpt_conf)를 또 보므로 낮게
+  imgsz: 640          # 화면 전체로 볼 때 크기 (crop: false 일 때)
+  # 손 주변만 잘라 크게 보고 추정 — 관절점 모델은 크게 찍힌 손으로 학습돼서 웹캠 전체 화면의
+  # 작은 손은 신뢰도가 0.3 아래로 떨어짐 (2026-12-06 실측 0.28 → 관절점이 하나도 안 나왔음)
+  crop: true
+  crop_scale: 1.8     # 손 박스보다 1.8배 넓게 (손가락 끝이 박스 밖으로 나가도 포함)
+  crop_imgsz: 320     # 잘라낸 사진 크기 (작아서 전체 640 보다 빠름)
   device: null
 
 gesture:

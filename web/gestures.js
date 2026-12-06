@@ -256,9 +256,13 @@
 
     toScreenAnchored(x, y, rng) {
       if (this._anchor === null) this._anchor = [x, y];
-      const [ax, ay] = this._anchor;
+      let [ax, ay] = this._anchor;
       const [rw, rh] = rng || this.cfg.cursor_range;
-      const ox = (x - ax) / rw, oy = (y - ay) / rh;
+      let ox = (x - ax) / rw, oy = (y - ay) / rh;
+      // 화면 끝을 넘어가면 기준점을 같이 밀어 줌 (gestures.py 와 같음)
+      if (Math.abs(ox) > 0.5) { ox = Math.sign(ox) * 0.5; ax = x - ox * rw; }
+      if (Math.abs(oy) > 0.5) { oy = Math.sign(oy) * 0.5; ay = y - oy * rh; }
+      this._anchor = [ax, ay];
       this._offset = [ox, oy];
       let sx = 0.5 + ox;
       const sy = 0.5 + oy;

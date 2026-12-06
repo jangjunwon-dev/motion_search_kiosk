@@ -141,3 +141,23 @@ def test_web_config_matches_app_yaml():
 
     saved = json.loads((ROOT / "web" / "config.json").read_text(encoding="utf-8"))
     _same(saved["gesture"], web_config(load_config())["gesture"])
+
+
+def test_pose_crop_region_matches_js():
+    """관절점용 손 주변 자르기 계산이 서버(Python)와 브라우저(JS)에서 같은지."""
+    from kiosk.detector import pose_crop_region
+
+    rng = random.Random(7)
+    cases = []
+    for _ in range(300):
+        x1, y1 = rng.uniform(-0.05, 0.95), rng.uniform(-0.05, 0.95)
+        box = [x1, y1, x1 + rng.uniform(0.01, 0.6), y1 + rng.uniform(0.01, 0.6)]
+        w, h = rng.choice([(640, 480), (1280, 720), (480, 640), (1920, 1080)])
+        cases.append([box, w, h, rng.choice([1.0, 1.5, 1.8, 2.5])])
+    script = ("const k=require('./web/local_ai.js');const c=JSON.parse(require('fs')"
+              ".readFileSync(0,'utf8'));console.log(JSON.stringify(c.map(a=>k.poseCropRegion(...a))));")
+    out = subprocess.run(["node", "-e", script], input=json.dumps(cases), capture_output=True,
+                         text=True, cwd=ROOT, check=True).stdout
+    js = json.loads(out)
+    py = [list(pose_crop_region(tuple(b), w, h, s)) for b, w, h, s in cases]
+    assert js == py

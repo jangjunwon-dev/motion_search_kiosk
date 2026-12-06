@@ -65,12 +65,35 @@
   → 사용 자세 palm 1,000 · one 864 · fist 1,496 · peace 1,000 (× 배경 4버전)
   → 사진 train palm 3,596 · one 3,064 · fist 5,456 · peace 3,624 / val palm 404 · one 392 · fist 528 · peace 376
 - **HaGRID 384p 축소판 one·fist 전부** (`prepare_hagrid.py` + `filter_overlap.py`, 9-c 셀): 추가 장수·제외 장수는 실행 후 기록 →
+- **v2 손동작별 결과 (2026-12-06)**
+  - HaGRID test AP50: one 0.9972 · fist 0.9992 · palm 1.0 · like 0.9998 · dislike 0.9901 · peace 0.9968
+  - 합친 val (여러 각도·IPN 포함) mAP50 / mAP50-95: one 0.966/0.865 · fist 0.967/0.764 · palm 0.987/0.885 ·
+    like 0.999/0.840 · dislike 1.0/0.857 · peace 0.953/0.811 — 여러 각도 데이터에서는 fist·peace 가 상대적으로 낮음
+  - epoch 별 합친 val mAP50: 0.971 → 0.969 → 0.973 → 0.975 → 0.977 → 0.978 → 0.978 → 0.979 (계속 조금씩 오름)
 - 학습·비교 결과 (Colab 노트북 9~11번 셀, HaGRID test / 관절점 val 두 시험):
 
 | 날짜 | 모델 | 데이터 | 두 번 확인 후 사용 장수 | HaGRID test mAP50 | 관절점 val mAP50 | 학습 시간 | 비고 |
 |---|---|---|---|---|---|---|---|
 | | gesture_yolo26n (기존) | hagrid_v1 | - | | | | |
 | | gesture_yolo26n_multi | hagrid_v1 + 관절점 자동 라벨 + IPN 가리키기·클릭 + FreiHAND + HaGRID one·fist 전부 (+ 직접 찍은 영상) | | | | | |
+| 2026-12-06 | gesture_yolo26n_multi_v2 | hagrid_v1 + IPN 가리키기·클릭 + FreiHAND + 관절점 자동 라벨 (train 48,168 / val 11,140장) | - | **0.9972** (mAP50-95 0.8675, P 0.991, R 0.993) | 합친 val 0.979 (mAP50-95 0.837) | 98분 (T4, 8 epoch) | 시작 가중치: 1 epoch(전체 데이터)+2 epoch(IPN·HaGRID 추가분 빠짐) 모델의 best.pt. HaGRID 384p 추가분은 다운로드 실패로 제외 |
+
+- **실사용 비교: 직접 찍은 웹캠 영상 3개** (`scripts/record_gesture_clips.py` → `scripts/compare_models.py`, 2026-12-06,
+  장준원 노트북 웹캠, 각 10초, 앱과 같은 조건 conf 0.4 · imgsz 640, 장면 단위 정답률)
+
+| 손동작 (정답) | gesture_yolo26n_multi (v2) | gesture_yolo26n_multi_e3 | YOLOv10n_gestures (공개) |
+|---|---|---|---|
+| 가리키기 (one) | 100% | 63% | 75% |
+| 옆으로 든 검지 (one) | 100% | 45% | 68% |
+| 주먹 (fist) | **28%** (67% 는 one 으로 오답) | 74% | 71% |
+
+  - v2 는 정면 주먹은 맞히지만, 손목을 세우거나 옆에서 본 주먹을 신뢰도 0.78~0.92 로 one 이라고 틀림
+    → 임계값으로는 못 고침. 키오스크에서는 "주먹을 쥐어도 클릭이 안 되고 커서만 움직임" 으로 나타남
+  - val mAP 는 v2 가 더 높음(0.837 vs 0.822) — val 도 같은 방식의 자동 라벨이라 이 편향이 점수에 안 잡힘
+    → **모델 교체 전에는 반드시 이 영상 3개로 compare_models.py 비교** (학습 데이터에는 넣지 않음)
+  - 추정 원인: IPN 클릭·더블클릭 구간(검지를 까딱 접는 장면)까지 one 으로 넣음, 직접 찍은 영상(extra_*)을
+    한 이름으로 라벨, 9 epoch < close_mosaic 10 → mosaic 없이 학습 (학습 데이터 장수·각도는 직접 확인 못 함)
+  - 조치: 노트북 기본 모델을 e3 로 되돌림. v3 = IPN 가리키기(2번)만 · extra_* 제외 · mosaic 켬 (Colab 10-d 셀)
 
 ## 2. 속도 (`evaluate.py speed`, 200장)
 
@@ -91,4 +114,5 @@
 
 | 날짜 | 바꾼 값 | 이전 → 이후 | 이유(관찰한 문제) | 결과 |
 |---|---|---|---|---|
+| 2026-12-06 | 커서 멈춤·클릭 위치 (`pose_curl_ratio` 1.0, `pose_curl_drop` 0.15, `tip_max_jump` 0.08, `click_dwell_*`) | 새로 추가 | 녹화 영상: 주먹을 쥐는 1초 넘게 모델이 one 으로 보는 동안 커서가 화면 구석까지 밀려, 클릭이 빈 곳·'직원호출'에 눌림 | 시뮬레이션 테스트 통과, 실사용 확인 예정 |
 | | | | | |

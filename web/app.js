@@ -44,7 +44,7 @@ const num = (n) => n.toLocaleString("en-US");
 
 /* ------------------------------------------------------------ 콘텐츠 */
 async function loadContent() {
-  const res = await fetch("/api/content");
+  const res = await fetch("content/kiosk_content.json");   // 상대 경로 → 서버·GitHub Pages 둘 다 동작
   state.content = await res.json();
   renderLangText();
 }
@@ -265,7 +265,8 @@ const placeName = () => t(state.place === "takeout" ? "place_takeout" : "place_d
 function renderPayText() {
   const total = won(cartTotal());
   const text = t("qr_text", { no: state.orderNo + 1, place: placeName(), count: cartCount(), total });
-  $("pay-qr").src = "/api/qr?text=" + encodeURIComponent(text);
+  if (LOCAL_AI) setLocalQr(text);   // 서버 없음 → 브라우저에서 QR 그리기
+  else $("pay-qr").src = "/api/qr?text=" + encodeURIComponent(text);
   $("pay-total").textContent = total;
   $("pay-wait").innerHTML = t("pay_wait", { n: payLeft });
 }
@@ -571,7 +572,7 @@ function setStatus(s) {
   if (!s) { dot.className = "dot"; $("status-text").textContent = t("disconnected"); return; }
   if (s.error) { dot.className = "dot warn"; $("status-text").textContent = s.error; return; }
   dot.className = "dot " + (s.camera ? "on" : "warn");
-  const where = s.remote ? t(IS_MOBILE ? "phone_cam" : "pc_cam") : "";
+  const where = s.local ? t("local_ai") : s.remote ? t(IS_MOBILE ? "phone_cam" : "pc_cam") : "";
   const backend = (s.backend || "").toUpperCase();
   $("status-text").textContent = s.camera ? `${where}${backend} · ${s.fps} FPS · ${s.latency_ms} ms`
     : (REMOTE ? t("tap_camera") : t("no_camera_mode"));
@@ -812,8 +813,11 @@ function connect() {
  * 강제로 켜기/끄기: 주소 뒤에 ?cam=1 / ?cam=0
  */
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
-const camParam = new URLSearchParams(location.search).get("cam");
-const REMOTE = camParam !== null ? camParam === "1" : !LOCAL_HOSTS.includes(location.hostname);
+const PARAMS = new URLSearchParams(location.search);
+const camParam = PARAMS.get("cam");
+// 서버 없는 웹 버전 (GitHub Pages): 모델을 이 브라우저에서 직접 실행 (web/local_ai.js). 강제: ?ai=local
+const LOCAL_AI = PARAMS.get("ai") === "local" || location.hostname.endsWith("github.io");
+const REMOTE = LOCAL_AI || (camParam !== null ? camParam === "1" : !LOCAL_HOSTS.includes(location.hostname));
 // 휴대폰인지 컴퓨터인지 (안내 문구·카메라 설정이 다름). 카카오톡 등 앱 안 브라우저인지
 const UA = navigator.userAgent || "";
 const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(UA);
@@ -889,7 +893,74 @@ async function startPhoneCamera() {
   cam.canvas = document.createElement("canvas");
   $("cam-start").classList.remove("show");
   $("cam-view").classList.add("phone");
-  connectCam();
+  if (LOCAL_AI) startLocalAI();
+  else connectCam();
+}
+
+/* ------------------------------------------------------------ 웹 버전 (서버 없이 브라우저에서 YOLO)
+ * 카메라 → web/local_ai.js (ONNX Runtime Web 으로 YOLO) → web/gestures.js (Python 과 같은 규칙) → handleEvent
+ * 서버 방식과 같은 이벤트·status 를 만들어 화면 코드는 그대로 씀 */
+const local = { ai: null, gi: null, fps: 0, prev: 0 };
+
+async function startLocalAI() {
+  const msg = $("cam-start-msg");
+  try {
+    if (!local.ai) {
+      $("cam-start").classList.add("show");          // 모델을 받는 동안 안내 유지
+      msg.textContent = t("ai_loading");
+      const cfg = await (await fetch("config.json")).json();
+      local.ai = new LocalAIKit.LocalAI(cfg);
+      await local.ai.init();
+      local.gi = new Gestures.GestureInterpreter(cfg.gesture);
+    }
+  } catch (err) {
+    console.error(err);
+    msg.textContent = t("ai_fail");
+    return;
+  }
+  $("cam-start").classList.remove("show");
+  localLoop();
+}
+
+async function localLoop() {
+  const v = cam.video;
+  if (v && v.videoWidth && !document.hidden) {
+    const { dets, poses, ms } = await local.ai.detect(v);
+    const now = performance.now() / 1000;
+    if (local.prev) {
+      const dt = now - local.prev;
+      local.fps = local.fps ? 0.8 * local.fps + 0.2 / dt : 1 / dt;
+    }
+    local.prev = now;
+    const gi = local.gi;
+    gi.update(dets, now, poses).forEach(handleEvent);
+    handleEvent({
+      type: "status", backend: `yolo · ${local.ai.backend}`, camera: true, remote: true, local: true,
+      fps: Math.round(local.fps * 10) / 10, latency_ms: Math.round(ms), hands: dets.length,
+      gesture: gi.stableGesture, pose: !!local.ai.pose, cursor_source: gi.cursorSource,
+      ...Gestures.overlay(dets, poses, gi.activeBox),
+    });
+  }
+  requestAnimationFrame(localLoop);   // 다음 화면 갱신 때 다음 사진 (기기가 느리면 자연히 천천히)
+}
+
+// QR (데모): 서버의 /api/qr 대신 브라우저에서 그림
+let qrLoading = null;
+async function setLocalQr(text) {
+  if (!window.qrcode) {
+    qrLoading = qrLoading || new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js";
+      s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    try { await qrLoading; } catch (e) { return; }
+    window.qrcode.stringToBytes = (s) => Array.from(new TextEncoder().encode(s));  // 한글(UTF-8)
+  }
+  const qr = window.qrcode(0, "M");
+  qr.addData(text.slice(0, 300) || "수업용 데모");
+  qr.make();
+  $("pay-qr").src = qr.createDataURL(8, 2);
 }
 
 function connectCam() {

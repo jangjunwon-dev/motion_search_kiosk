@@ -381,3 +381,63 @@ def test_처음에는_검지를_든_손을_먼저_잡음():
     other = hand("palm", cx=0.85, cy=0.3, size=0.3)           # 뒤 사람 손이 더 크게 먼저 보여도
     feed(gi, [[mine, other]] * 3)
     assert gi.active_box == mine.box
+
+
+# ---------------------------------------------------------------- 주먹 쥘 때 커서 밀림 방지 (관절점)
+def _hand_pose(box, tip, pip=(0.50, 0.55), wrist=(0.50, 0.78), conf=0.9):
+    """손목·검지 둘째 마디·검지 끝만 의미 있는 관절점 (나머지는 손목 자리)."""
+    from kiosk.gestures import HandPose
+
+    kpts = [(wrist[0], wrist[1], conf)] * 21
+    kpts[6] = (pip[0], pip[1], conf)
+    kpts[8] = (tip[0], tip[1], conf)
+    return HandPose(box, kpts)
+
+
+def test_관절점상_검지가_접히면_모델이_one이어도_커서_멈춤():
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    box = (0.4, 0.3, 0.6, 0.8)
+    for i in range(6):
+        g.update([Detection("one", 0.9, box)], i / 30, [_hand_pose(box, (0.50, 0.35))])
+    before = g._cursor
+    # 박스·라벨은 그대로인데 검지 끝이 손바닥 쪽(손목 가까이)으로 말려 들어옴
+    ev = g.update([Detection("one", 0.9, box)], 6 / 30, [_hand_pose(box, (0.52, 0.65))])
+    assert "cursor" not in types(ev)
+    assert g._cursor == before
+
+
+def test_검지_끝이_한번에_크게_튀면_무시하고_진짜_이동은_따라감():
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    box = (0.4, 0.3, 0.6, 0.8)
+    for i in range(6):
+        g.update([Detection("one", 0.9, box)], i / 30, [_hand_pose(box, (0.50, 0.35))])
+    before = g._cursor
+    ev = g.update([Detection("one", 0.9, box)], 6 / 30, [_hand_pose(box, (0.30, 0.20))])
+    assert "cursor" not in types(ev) and g._cursor == before          # 순간 튐 → 무시
+    ev = g.update([Detection("one", 0.9, box)], 7 / 30, [_hand_pose(box, (0.31, 0.20))])
+    assert "cursor" in types(ev)                                       # 그 자리에 머물면 따라감
+
+
+def test_주먹_쥐며_커서가_밀려도_멈추기_직전_위치를_클릭():
+    """증상 재현: 주먹을 쥐는 1초 동안 모델이 계속 one 이라고 해서 커서가 구석까지 밀림."""
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    box = (0.4, 0.3, 0.6, 0.8)
+    t = 0.0
+    for _ in range(15):                                   # 버튼 위를 가만히 가리킴
+        g.update([Detection("one", 0.9, box)], t, [_hand_pose(box, (0.50, 0.35))])
+        t += DT
+    target = g._cursor
+    # 검지를 접기 시작 — 라벨은 one 그대로, 끝은 아래로 말려 들어오며 박스 거의 그대로
+    for i in range(1, 25):
+        tip = (0.50 + 0.002 * i, 0.35 + 0.012 * i)
+        g.update([Detection("one", 0.9, box)], t, [_hand_pose(box, tip)])
+        t += DT
+    clicks = []
+    for _ in range(8):                                    # 드디어 주먹으로 인식
+        clicks += [e for e in g.update([Detection("fist", 0.9, (0.4, 0.5, 0.6, 0.8))], t,
+                                       [_hand_pose(box, (0.52, 0.66))])
+                   if e.type == "click"]
+        t += DT
+    assert clicks
+    # 밀림 폭이 최대 검지 끝 이동량만큼 생길 수 있었지만, 멈춘 직전 위치는 처음 자리와 거의 같음
+    assert abs(clicks[0].x - target[0]) < 0.05 and abs(clicks[0].y - target[1]) < 0.1

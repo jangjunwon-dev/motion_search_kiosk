@@ -33,6 +33,8 @@ def main() -> None:
     ap.add_argument("--device", default=None, help="0 / cpu")
     ap.add_argument("--name", default="gesture_yolo26n")
     ap.add_argument("--project", default="runs/detect")
+    ap.add_argument("--close-mosaic", type=int, default=-1,
+                    help="마지막 몇 epoch 동안 mosaic 증강을 끌지 (-1 = 자동: epoch 의 1/5, 최대 10)")
     ap.add_argument("--resume", default=None, help="끊긴 학습의 last.pt → 그 epoch 부터 이어서")
     args = ap.parse_args()
     if not args.resume and not args.data:
@@ -41,6 +43,13 @@ def main() -> None:
     from ultralytics import YOLO
 
     if args.resume:
+        # 이어 하려면 last.pt 안에 epoch·optimizer 상태가 있어야 함. 없으면 Ultralytics 가 경고만 하고
+        # 기본 설정(coco8, 100 epoch)으로 '새 학습'을 시작해 버림 → 실제로 겪은 사고라 여기서 막음
+        if not _resumable(args.resume):
+            raise SystemExit(
+                f"❌ {args.resume} 는 이어서 학습할 수 없는 파일입니다 (epoch/optimizer 정보 없음).\n"
+                "   → 이 가중치에서 '추가 학습'을 하려면 --resume 대신\n"
+                "     --model <그 파일> --data <data.yaml> --epochs N --name <새 이름> 으로 실행하세요.")
         model = YOLO(args.resume)
         model.train(resume=True)
         _copy_best(model, args.name)
@@ -51,12 +60,35 @@ def main() -> None:
         data=args.data, epochs=args.epochs, imgsz=args.imgsz, batch=args.batch,
         device=args.device, project=args.project, name=args.name, exist_ok=True,
         patience=15,
+        # mosaic(사진 4장을 작게 이어 붙이는 증강)는 '작게 찍힌 손'을 배우는 데 중요하다.
+        # Ultralytics 기본값 close_mosaic=10 은 epoch 가 10 이하면 처음부터 mosaic 를 꺼 버림
+        # (v2 학습에서 실제로 9 epoch 전부 mosaic 없이 학습됨) → epoch 수에 맞춰 줄임
+        close_mosaic=close_mosaic_epochs(args.epochs, args.close_mosaic),
         # 좌우 반전 증강 유지: 손 모양 클래스는 좌우 대칭 → 왼손·오른손 모두 학습되는 효과
         fliplr=0.5,
         # 조명이 다양한 실내 환경 대비 색 증강을 약간 강하게
         hsv_v=0.5,
     )
     _copy_best(model, args.name)
+
+
+def close_mosaic_epochs(epochs: int, requested: int = -1) -> int:
+    """mosaic 를 끌 마지막 epoch 수. requested < 0 이면 자동(전체의 1/5, 1~10)."""
+    if requested >= 0:
+        return min(requested, max(0, epochs - 1))
+    return max(1, min(10, epochs // 5)) if epochs > 1 else 0
+
+
+def _resumable(path: str) -> bool:
+    """Ultralytics 체크포인트가 이어서 학습 가능한지 (학습이 끝나면 optimizer 를 지워 버림)."""
+    import torch
+
+    try:
+        ckpt = torch.load(path, map_location="cpu", weights_only=False)
+    except Exception:   # 읽을 수 없으면 Ultralytics 에 맡김
+        return True
+    return isinstance(ckpt, dict) and ckpt.get("optimizer") is not None \
+        and int(ckpt.get("epoch", -1)) >= 0
 
 
 def _copy_best(model, name: str) -> None:

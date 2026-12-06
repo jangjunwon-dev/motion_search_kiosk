@@ -571,7 +571,7 @@ function setStatus(s) {
   if (!s) { dot.className = "dot"; $("status-text").textContent = t("disconnected"); return; }
   if (s.error) { dot.className = "dot warn"; $("status-text").textContent = s.error; return; }
   dot.className = "dot " + (s.camera ? "on" : "warn");
-  const where = s.remote ? t("phone_cam") : "";
+  const where = s.remote ? t(IS_MOBILE ? "phone_cam" : "pc_cam") : "";
   const backend = (s.backend || "").toUpperCase();
   $("status-text").textContent = s.camera ? `${where}${backend} · ${s.fps} FPS · ${s.latency_ms} ms`
     : (REMOTE ? t("tap_camera") : t("no_camera_mode"));
@@ -814,6 +814,10 @@ function connect() {
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 const camParam = new URLSearchParams(location.search).get("cam");
 const REMOTE = camParam !== null ? camParam === "1" : !LOCAL_HOSTS.includes(location.hostname);
+// 휴대폰인지 컴퓨터인지 (안내 문구·카메라 설정이 다름). 카카오톡 등 앱 안 브라우저인지
+const UA = navigator.userAgent || "";
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(UA);
+const IN_KAKAO = /KAKAOTALK/i.test(UA);
 const CAM_WIDTH = 640;          // 보내는 사진 가로 크기 (모델 입력 640 과 같게, 작으면 손이 작아져 인식↓)
 const CAM_MIN_GAP_MS = 90;      // 최대 약 11장/초
 const cam = { ws: null, video: null, canvas: null, lastSent: 0, waiting: false };
@@ -823,8 +827,39 @@ function setupRemoteMode() {
   if (Math.min(screen.width, screen.height) < 900) {
     document.querySelector('meta[name="viewport"]').content = "width=1280";
   }
+  if (!IS_MOBILE) {  // 컴퓨터로 열면 '휴대폰' 대신 '웹캠' 안내 (언어를 바꿔도 유지되게 키를 바꿈)
+    $("cs-title").dataset.i18n = "cs_title_pc";
+    $("cs-body").dataset.i18nHtml = "cs_body_pc";
+    applyStaticText();
+  }
+  if (IN_KAKAO) $("cam-kakao").classList.add("show");
   $("cam-start").classList.add("show");
   $("cam-start-btn").addEventListener("click", startPhoneCamera);
+  $("cam-mouse-btn").addEventListener("click", () => {   // 카메라 없이 마우스·키보드로 둘러보기
+    $("cam-start").classList.remove("show");
+  });
+  $("cam-open-ext").addEventListener("click", openExternal);
+  $("cam-copy").addEventListener("click", copyLink);
+}
+
+// 카카오톡 안 브라우저 → 기기의 기본 브라우저로 열기 (카카오톡이 지원하는 주소 형식)
+function openExternal() {
+  location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`;
+  setTimeout(copyLink, 800);   // 안 열리는 환경(일부 PC 버전 등)이면 링크라도 복사
+}
+
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(location.href);
+  } catch (err) {   // 클립보드 권한이 없으면 예전 방식
+    const ta = document.createElement("textarea");
+    ta.value = location.href;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) { /* 무시 */ }
+    ta.remove();
+  }
+  $("cam-start-msg").textContent = t("cs_copied");
 }
 
 async function startPhoneCamera() {
@@ -834,14 +869,21 @@ async function startPhoneCamera() {
     return;
   }
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false,
-    });
+    // 휴대폰은 앞 카메라, 컴퓨터는 기본 웹캠 (facingMode 를 모르는 웹캠 드라이버가 있어 컴퓨터에선 빼기)
+    const video = IS_MOBILE
+      ? { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }
+      : { width: { ideal: 640 }, height: { ideal: 480 } };
+    const stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
     cam.video = $("preview-cam");
     cam.video.srcObject = stream;
     await cam.video.play();
   } catch (err) {
-    msg.textContent = t("cs_denied");
+    // 원인별 안내: 카메라 없음 / 다른 프로그램이 사용 중 / 권한 거부(카카오톡 안이면 다른 브라우저 안내)
+    const name = (err && err.name) || "";
+    if (name === "NotFoundError" || name === "OverconstrainedError") msg.textContent = t("cs_no_camera");
+    else if (name === "NotReadableError" || name === "AbortError") msg.textContent = t("cs_busy");
+    else msg.textContent = t("cs_denied");
+    if (IN_KAKAO) $("cam-kakao").classList.add("show");
     return;
   }
   cam.canvas = document.createElement("canvas");

@@ -2,6 +2,8 @@
 
 import math
 
+import pytest
+
 from training.autolabel_keypoints import (classify_hand, convert, label_image,
                                           write_combined_yaml)
 
@@ -131,3 +133,10 @@ def test_불일치_사진은_빼고_기록(tmp_path):
     stats = convert(src, tmp_path / "out", checker=checker, splits=("train",))
     tr = stats["splits"]["train"]
     assert tr["images"] == 1 and tr["disagree"] == {"규칙 fist / 모델 dislike": 1}
+
+
+def test_사진_밖으로_나간_박스는_잘라냄():
+    from training.autolabel_keypoints import clip_box
+    cx, cy, w, h = clip_box((0.95, 0.5, 0.2, 0.2))   # 오른쪽이 1.05 까지 나감
+    assert abs((cx + w / 2) - 1.0) < 1e-9 and abs((cx - w / 2) - 0.85) < 1e-9
+    assert clip_box((0.5, 0.5, 0.2, 0.2)) == pytest.approx((0.5, 0.5, 0.2, 0.2))

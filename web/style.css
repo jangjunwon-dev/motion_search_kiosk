@@ -282,5 +282,10 @@ html[lang="en"] .rail-btn .ri, html[lang="ja"] .rail-btn .ri { font-size: 3.2cqw
 .cam-start-box p { font-size: 20px; line-height: 1.5; color: #444; }
 .cam-start-btn { margin: 16px 0 8px; padding: 18px 40px; font-size: 26px; font-weight: 800; border-radius: 16px; background: var(--red); color: #fff; cursor: pointer; }
 .cam-start-msg { font-size: 16px !important; color: #888 !important; }
+.cam-sub-btn { display: inline-block; margin: 4px 6px; padding: 10px 18px; font-size: 17px; font-weight: 700; border-radius: 12px; background: #f1f1f1; color: #333; cursor: pointer; }
+.cam-start-btn + .cam-sub-btn { display: block; margin: 0 auto 8px; }
+.cam-kakao { display: none; margin: 8px 0 4px; padding: 12px 16px; border-radius: 14px; background: #fff4cc; }
+.cam-kakao.show { display: block; }
+.cam-kakao p { font-size: 18px !important; margin: 0 0 8px; }
 
 @media (max-width: 1400px) { :root { --cam-w: 320px; } .g em { display: none; } }

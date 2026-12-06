@@ -152,6 +152,17 @@ def parse_pose_line(line: str) -> Optional[Tuple[Tuple[float, float, float, floa
 Hands = List[Tuple[str, Tuple[float, float, float, float]]]
 
 
+def clip_box(box: Tuple[float, float, float, float]) -> Tuple[float, float, float, float]:
+    """사진 밖으로 조금 나간 박스(손이 가장자리에 잘린 사진)를 0~1 안으로 자름.
+
+    그대로 두면 Ultralytics 가 'out of bounds coordinates' 로 그 사진을 통째로 버림.
+    """
+    cx, cy, w, h = box
+    x1, y1 = max(0.0, cx - w / 2), max(0.0, cy - h / 2)
+    x2, y2 = min(1.0, cx + w / 2), min(1.0, cy + h / 2)
+    return ((x1 + x2) / 2, (y1 + y2) / 2, max(0.0, x2 - x1), max(0.0, y2 - y1))
+
+
 def label_image(label_text: str, keep: Sequence[str] = KEEP) -> Tuple[Optional[Hands], str]:
     """한 사진의 라벨 파일 → ([(손동작, 박스), ...], 사유). 하나라도 애매하면 (None, 사유)."""
     out = []
@@ -169,7 +180,7 @@ def label_image(label_text: str, keep: Sequence[str] = KEEP) -> Tuple[Optional[H
             return None, "애매한 손"
         if name not in keep:
             return None, "제외한 손동작"
-        out.append((name, box))
+        out.append((name, clip_box(box)))
     if not out:
         return None, "손 없음"
     return out, "사용"

@@ -925,7 +925,7 @@ async function startLocalAI() {
 async function localLoop() {
   const v = cam.video;
   if (v && v.videoWidth && !document.hidden) {
-    const { dets, poses, ms } = await local.ai.detect(v);
+    const { dets, poses, ms } = await local.ai.detect(v, local.gi.activeBox);
     const now = performance.now() / 1000;
     if (local.prev) {
       const dt = now - local.prev;

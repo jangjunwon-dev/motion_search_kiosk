@@ -1,6 +1,7 @@
 """엔진·서버 통합 테스트 — mock 탐지기로 프레임 → 이벤트 → WebSocket 흐름 확인."""
 
 import numpy as np
+import pytest
 from fastapi.testclient import TestClient
 
 from kiosk.config import load_config
@@ -143,8 +144,10 @@ def test_화면_파일은_캐시하지_않음():
 class FakePose:
     """포즈 모델 대신: 손 박스 위쪽에 검지 끝이 있는 관절점 21개."""
 
-    def estimate(self, frame):
+    def estimate(self, frame, hand_box=None):
         from kiosk.gestures import HandPose
+
+        self.hand_box = hand_box   # 엔진이 손동작 모델의 손 박스를 넘겨줬는지 확인용
 
         kpts = [(0.5, 0.55, 0.9)] * 21
         kpts[8] = (0.5, 0.42, 0.95)
@@ -160,6 +163,7 @@ def test_포즈_모델이_있으면_관절점과_검지끝_커서():
     assert st["pose"] is True and st["cursor_source"] == "finger"
     assert len(st["kpts"]) == 1 and len(st["kpts"][0]) == 21
     assert st["boxes"][0][0] == "one"
+    assert eng.pose.hand_box == pytest.approx(BOX, abs=1e-3)   # 손 주변만 잘라 보도록 박스 전달
 
 
 def test_폰카메라도_관절점_전달():
@@ -205,3 +209,45 @@ def test_대체_모델_목록은_순서대로(tmp_path):
     assert resolve_model_path(cfg) == str(ours)
     multi.write_bytes(b"x")
     assert resolve_model_path(cfg) == str(multi)
+
+
+def test_pose_crop_region_stays_inside_and_maps_back():
+    """관절점 모델용 손 주변 자르기: 사진 밖으로 안 나가고, 좌표가 원래 사진 기준으로 돌아옴."""
+    import numpy as np
+    import pytest
+
+    from kiosk.detector import YoloHandPose, pose_crop_region
+
+    # 손 박스 64×96 픽셀 → 한 변 96×1.8 ≈ 173, 손 중심(288, 240)이 가운데
+    assert pose_crop_region((0.4, 0.4, 0.5, 0.6), 640, 480) == (202, 154, 173)
+    x0, y0, side = pose_crop_region((0.9, 0.85, 1.0, 1.0), 640, 480)   # 오른쪽 아래 구석
+    assert x0 + side <= 640 and y0 + side <= 480 and x0 >= 0 and y0 >= 0
+    assert pose_crop_region((0.0, 0.0, 1.0, 1.0), 640, 480)[2] == 480   # 사진보다 크면 맞춤
+
+    class _T:      # Ultralytics 텐서 흉내
+        def __init__(self, a):
+            self.a = np.asarray(a, dtype=float)
+
+        def cpu(self):
+            return self
+
+        def numpy(self):
+            return self.a
+
+    class _Boxes:
+        xyxy = _T([[10, 20, 50, 80]])
+
+        def __len__(self):
+            return 1
+
+    class _Kpts:
+        xy = _T([[[30, 25]] * 21])
+        conf = _T([[0.9] * 21])
+
+    class _Res:
+        boxes = _Boxes()
+        keypoints = _Kpts()
+
+    poses = YoloHandPose._to_poses(_Res(), 640, 480, x0=100, y0=40)   # 잘라낸 사진 기준 픽셀
+    assert poses[0].box == pytest.approx((110 / 640, 60 / 480, 150 / 640, 120 / 480))
+    assert poses[0].kpts[8][:2] == pytest.approx((130 / 640, 65 / 480))

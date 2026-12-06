@@ -383,6 +383,15 @@ class GestureInterpreter:
         ax, ay = self._anchor
         rw, rh = rng or self.cfg.cursor_range
         ox, oy = (x - ax) / rw, (y - ay) / rh      # 기준점에서 떨어진 정도 (범위 단위)
+        # 화면 끝을 넘어가면 기준점을 같이 밀어 줌 (마우스를 화면 끝에서 더 밀 때처럼)
+        # → 손이 처음 든 자리보다 많이 내려가도, 다시 올리는 즉시 커서가 따라 올라옴 (끝에 붙어 있지 않음)
+        if abs(ox) > 0.5:
+            ax = x - math.copysign(0.5, ox) * rw
+            ox = math.copysign(0.5, ox)
+        if abs(oy) > 0.5:
+            ay = y - math.copysign(0.5, oy) * rh
+            oy = math.copysign(0.5, oy)
+        self._anchor = (ax, ay)
         self._offset = (ox, oy)
         sx, sy = 0.5 + ox, 0.5 + oy
         if self.cfg.mirror:

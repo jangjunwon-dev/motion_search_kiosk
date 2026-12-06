@@ -441,3 +441,22 @@ def test_주먹_쥐며_커서가_밀려도_멈추기_직전_위치를_클릭():
     assert clicks
     # 밀림 폭이 최대 검지 끝 이동량만큼 생길 수 있었지만, 멈춘 직전 위치는 처음 자리와 거의 같음
     assert abs(clicks[0].x - target[0]) < 0.05 and abs(clicks[0].y - target[1]) < 0.1
+
+
+def test_화면_끝을_넘어간_뒤_되돌리면_바로_따라옴():
+    """처음 든 자리보다 손을 많이 내렸다가 올리면, 커서가 바닥에 붙어 있지 않고 바로 올라와야 함."""
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0, use_pose_tip=False))
+    t = 0.0
+    for _ in range(6):
+        g.update([hand("one", cy=0.3)], t)
+        t += DT
+    for i in range(1, 30):                       # 천천히 한참 아래로 (화면 끝을 훨씬 넘음)
+        g.update([hand("one", cy=0.3 + 0.015 * i)], t)
+        t += DT
+    assert g._cursor[1] == pytest.approx(1.0)
+    ev = []
+    for i in range(1, 6):                        # 조금만 다시 올림
+        ev += g.update([hand("one", cy=0.3 + 0.015 * 29 - 0.012 * i)], t)
+        t += DT
+    ys = [e.y for e in ev if e.type == "cursor"]
+    assert ys and ys[-1] < 0.9                   # 바로 위로 움직임

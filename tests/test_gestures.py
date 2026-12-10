@@ -460,3 +460,37 @@ def test_화면_끝을_넘어간_뒤_되돌리면_바로_따라옴():
         t += DT
     ys = [e.y for e in ev if e.type == "cursor"]
     assert ys and ys[-1] < 0.9                   # 바로 위로 움직임
+
+
+def test_카메라_쪽으로_가리켜_손가락이_짧아_보여도_커서는_움직임():
+    """앞으로 가리키면 관절점상 검지가 짧게(접힌 것처럼) 보임 → 계속 멈추면 안 됨 (2026-12-10 녹화)."""
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    t = 0.0
+    moves = 0
+    for i in range(40):
+        x = 0.45 + 0.004 * i                    # 손을 천천히 오른쪽으로
+        box = (x - 0.1, 0.3, x + 0.1, 0.8)
+        # 끝(8)이 둘째 마디(6)보다 손목에 가까움 = '짧아 보이는' 손가락, 그 상태가 계속 유지됨
+        pose = _hand_pose(box, (x, 0.6), pip=(x, 0.52), wrist=(x, 0.78))
+        ev = g.update([Detection("one", 0.9, box)], t, [pose])
+        moves += sum(e.type == "cursor" for e in ev)
+        t += DT
+    assert moves > 30
+
+
+def test_관절점으로_멈춘_커서도_계속_가리키면_다시_움직임():
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    box = (0.4, 0.3, 0.6, 0.8)
+    t = 0.0
+    for _ in range(6):
+        g.update([Detection("one", 0.9, box)], t, [_hand_pose(box, (0.50, 0.35))])
+        t += DT
+    # 갑자기 짧아짐(접기 시작처럼 보임) → 멈춤, 하지만 계속 'one' 이고 손이 움직임
+    ev_all = []
+    for i in range(30):
+        b = (0.4 + 0.004 * i, 0.3, 0.6 + 0.004 * i, 0.8)
+        ev_all.append(g.update([Detection("one", 0.9, b)], t,
+                               [_hand_pose(b, (0.5 + 0.004 * i, 0.50))]))
+        t += DT
+    first = [i for i, ev in enumerate(ev_all) if any(e.type == "cursor" for e in ev)]
+    assert first and first[0] * DT <= 0.6 + DT     # 0.5초 남짓 뒤에는 다시 따라감

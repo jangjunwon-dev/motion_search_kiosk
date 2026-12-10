@@ -17,7 +17,7 @@
     min_conf: 0.5, min_hand_area: 0.004, vote_window: 5, vote_min: 3, cursor_alpha: 0.35,
     active_region: [0.15, 0.10, 0.85, 0.80], mirror: true, click_window_s: 0.8,
     click_lookback_s: 0.25, cursor_anchor: "hand", cursor_range: [0.40, 0.40],
-    pose_cursor_range: [0.25, 0.25], pose_curl_ratio: 0.0, pose_curl_drop: 0.15, curl_freeze_max_s: 0.5, tip_max_jump: 0.08,
+    pose_cursor_range: [0.25, 0.25], pose_curl_ratio: 0.0, pose_curl_drop: 0.15, curl_freeze_max_s: 0.5, click_pose_drop: 0.25, tip_max_jump: 0.08,
     click_dwell_s: 0.2, click_dwell_radius: 0.04, click_dwell_search_s: 1.5,
     click_freeze_lookback_s: 0.1, curl_shrink: 0.12, curl_window_s: 0.35, track_lock: true,
     track_max_jump: 0.25, click_min_shrink: 0.15, use_pose_tip: true, pose_kpt_conf: 0.5,
@@ -87,6 +87,7 @@
       this._lastTip = null;         // 직전 커서 기준점 [출처, x, y]
       this._freezeT = null;         // 가리키다가 커서를 멈춘 시각 (클릭 위치 기준)
       this._extHist = [];           // [t, 검지 펴짐 정도] 최대 30개
+      this._pointerExt = [];        // [t, 가리키던 때 펴짐 정도] 최대 60개
       this._extDropping = false;    // 이번 장면에도 펴짐 정도가 계속 줄고 있나
       this._clickRefT = null;       // 클릭할 위치의 시각 (= 접기 시작 직전)
       this.activeBox = null;
@@ -113,6 +114,7 @@
           this._cursorHist = [];
           this._heights = [];
           this._pointerHeights = [];
+          this._pointerExt = [];
           this._lastTip = null;
           this._freezeT = null;
           this._extHist = [];
@@ -131,6 +133,8 @@
 
       if (c.pointer_labels.includes(hand.label)) {
         GestureInterpreter._push(this._pointerHeights, [t, hand.box[3] - hand.box[1]], 60);
+        const ext = this._extOf(hand);
+        if (ext !== null) GestureInterpreter._push(this._pointerExt, [t, ext], 60);
       }
       if (c.pointer_labels.includes(gesture)) {
         this._lastPointerT = t;
@@ -297,7 +301,27 @@
       const recent = this._pointerHeights.filter(([ht]) => t - ht <= c.click_window_s + 0.5).map(([, h]) => h);
       if (!recent.length) return true;
       const h = hand.box[3] - hand.box[1];
-      return h <= (1 - c.click_min_shrink) * Math.max(...recent);
+      if (h <= (1 - c.click_min_shrink) * Math.max(...recent)) return true;
+      // 박스로는 덜 줄었어도 관절점상 검지가 확실히 접혔으면 클릭 (gestures.py 와 같음)
+      if (c.click_pose_drop > 0) {
+        const ext = this._extOf(hand);
+        const pe = this._pointerExt.filter(([et]) => t - et <= c.click_window_s + 0.5).map(([, e]) => e);
+        if (ext !== null && pe.length) return ext <= (1 - c.click_pose_drop) * Math.max(...pe);
+      }
+      return false;
+    }
+
+    // 검지 펴짐 정도 = (끝~손목) / (둘째 마디~손목). 관절점이 없거나 흐릿하면 null
+    _extOf(hand) {
+      const pose = this._poseOf(hand);
+      if (!pose) return null;
+      const [wx, wy, wc] = pose.kpts[WRIST];
+      const [px, py, pc] = pose.kpts[INDEX_PIP];
+      const [tx, ty, tc] = pose.kpts[INDEX_TIP];
+      if (Math.min(wc, pc, tc) < this.cfg.pose_kpt_conf) return null;
+      const pipD = Math.hypot(px - wx, py - wy);
+      if (pipD < 0.01) return null;
+      return Math.hypot(tx - wx, ty - wy) / pipD;
     }
 
     _curling(hand, t) {
@@ -320,15 +344,8 @@
     _fingerCurled(hand, t) {
       const c = this.cfg;
       if (c.pose_curl_ratio <= 0 && c.pose_curl_drop <= 0) return false;
-      const pose = this._poseOf(hand);
-      if (!pose) return false;
-      const [wx, wy, wc] = pose.kpts[WRIST];
-      const [px, py, pc] = pose.kpts[INDEX_PIP];
-      const [tx, ty, tc] = pose.kpts[INDEX_TIP];
-      if (Math.min(wc, pc, tc) < c.pose_kpt_conf) return false;
-      const pipD = Math.hypot(px - wx, py - wy);
-      if (pipD < 0.01) return false;
-      const ext = Math.hypot(tx - wx, ty - wy) / pipD;
+      const ext = this._extOf(hand);
+      if (ext === null) return false;
       this._extDropping = this._extHist.length > 0
         && ext < Math.min(...this._extHist.map(([, e]) => e)) - 0.02;
       while (this._extHist.length && t - this._extHist[0][0] > c.curl_window_s) this._extHist.shift();

@@ -33,6 +33,7 @@
   "pose_match_iou": 0.3,
   "pose_curl_ratio": 0.0,
   "pose_curl_drop": 0.15,
+  "click_pose_drop": 0.25,
   "curl_freeze_max_s": 0.5,
   "click_dwell_s": 0.2,
   "click_dwell_radius": 0.04,

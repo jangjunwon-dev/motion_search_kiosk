@@ -522,3 +522,36 @@ def test_다른_곳에_머물다_버튼으로_옮겨_바로_쥐면_버튼을_누
     ev = at(0.35, label="fist", tip_y_off=0.25, frames=8)
     clicks = [e for e in ev if e.type == "click"]
     assert clicks and abs(clicks[0].y - button[1]) < 0.06
+
+
+def test_박스가_덜_줄어도_관절점상_검지가_접히면_클릭():
+    """카메라 쪽으로 가리키다 주먹 → 박스 높이는 거의 그대로지만 검지는 확실히 접힘 (2026-12-10 녹화)."""
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    box = (0.4, 0.4, 0.6, 0.7)
+    t = 0.0
+    for _ in range(12):
+        g.update([Detection("one", 0.9, box)], t, [_hand_pose(box, (0.50, 0.42))])
+        t += DT
+    clicks = []
+    for _ in range(8):     # 박스 높이 5%만 줄었지만 검지 끝이 손바닥 쪽으로 (펴짐 정도 크게 감소)
+        ev = g.update([Detection("fist", 0.9, (0.4, 0.415, 0.6, 0.7))], t,
+                      [_hand_pose(box, (0.50, 0.66))])
+        clicks += [e for e in ev if e.type == "click"]
+        t += DT
+    assert clicks
+
+
+def test_모양은_그대로인데_주먹으로_잘못_보면_클릭_안됨():
+    """모델이 가리키는 손을 잠깐 주먹으로 착각: 박스도 관절점도 그대로 → 클릭 아님 (기존 보호 유지)."""
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    box = (0.4, 0.4, 0.6, 0.7)
+    t = 0.0
+    for _ in range(12):
+        g.update([Detection("one", 0.9, box)], t, [_hand_pose(box, (0.50, 0.42))])
+        t += DT
+    clicks = []
+    for _ in range(8):
+        ev = g.update([Detection("fist", 0.9, box)], t, [_hand_pose(box, (0.50, 0.42))])
+        clicks += [e for e in ev if e.type == "click"]
+        t += DT
+    assert not clicks

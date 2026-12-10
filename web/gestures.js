@@ -17,7 +17,7 @@
     min_conf: 0.5, min_hand_area: 0.004, vote_window: 5, vote_min: 3, cursor_alpha: 0.35,
     active_region: [0.15, 0.10, 0.85, 0.80], mirror: true, click_window_s: 0.8,
     click_lookback_s: 0.25, cursor_anchor: "hand", cursor_range: [0.40, 0.40],
-    pose_cursor_range: [0.25, 0.25], pose_curl_ratio: 1.0, pose_curl_drop: 0.15, tip_max_jump: 0.08,
+    pose_cursor_range: [0.25, 0.25], pose_curl_ratio: 0.0, pose_curl_drop: 0.15, curl_freeze_max_s: 0.5, tip_max_jump: 0.08,
     click_dwell_s: 0.2, click_dwell_radius: 0.04, click_dwell_search_s: 1.5,
     click_freeze_lookback_s: 0.1, curl_shrink: 0.12, curl_window_s: 0.35, track_lock: true,
     track_max_jump: 0.25, click_min_shrink: 0.15, use_pose_tip: true, pose_kpt_conf: 0.5,
@@ -135,8 +135,14 @@
         // 커서 멈춤: 이번 장면이 다른 모양 / 박스 높이 급감 / 관절점상 검지 접힘 / 검지 끝 튐
         const curling = this._curling(hand, t);
         let moved = null;
-        if (c.pointer_labels.includes(hand.label) && !curling && !this._fingerCurled(hand, t)) {
-          moved = this._updateCursor(hand);
+        if (c.pointer_labels.includes(hand.label) && !curling) {
+          let fingerBlock = this._fingerCurled(hand, t);
+          // 오래 멈춰 있는데 모델은 계속 가리키기 → 관절점 판정이 틀린 것 (gestures.py 와 같음)
+          if (fingerBlock && this._freezeT !== null && t - this._freezeT > c.curl_freeze_max_s) {
+            fingerBlock = false;
+            this._extHist = [];
+          }
+          if (!fingerBlock) moved = this._updateCursor(hand);
         }
         if (moved === null) {
           if (this._freezeT === null && this._cursor !== null) this._freezeT = t;
@@ -234,6 +240,7 @@
       const hist = this._cursorHist.filter((h) => endT - c.click_dwell_search_s <= h[0] && h[0] <= endT);
       for (let i = hist.length - 1; i >= 0; i--) {
         const [ti, xi, yi] = hist[i];
+        if (Math.min(xi, yi) < 0.01 || Math.max(xi, yi) > 0.99) continue;   // 화면 끝에 붙은 건 제외
         let j = i, ok = true;
         while (j > 0 && ti - hist[j - 1][0] <= c.click_dwell_s) {
           j -= 1;

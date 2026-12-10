@@ -110,8 +110,10 @@ class GestureConfig:
     use_pose_tip: bool = True        # 포즈 모델이 있으면 검지 끝(8번 점)으로 커서 이동
     pose_kpt_conf: float = 0.5       # 검지 끝 점 신뢰도가 이보다 낮으면 박스로 대신
     pose_match_iou: float = 0.3      # 포즈 손 박스와 탐지 손 박스가 이만큼 겹쳐야 같은 손
-    pose_curl_ratio: float = 1.0     # 검지 끝~손목 거리 < 둘째 마디~손목 거리 × 이 값 → 접는 중 → 커서 멈춤 (0 = 끔)
+    pose_curl_ratio: float = 0.0     # 검지 끝~손목 거리 < 둘째 마디~손목 거리 × 이 값 → 접는 중 (0 = 끔:
+    #                                  카메라 쪽으로 가리키면 손가락이 짧아 보여 계속 멈춰 버림)
     pose_curl_drop: float = 0.15     # 검지 펴짐 정도(위 두 거리의 비)가 최근 최대보다 이만큼 줄면 접는 중 (0 = 끔)
+    curl_freeze_max_s: float = 0.5   # 관절점 때문에 멈춘 커서는 손동작이 계속 '가리키기'면 이 시간 뒤 다시 움직임
     click_dwell_s: float = 0.2       # 클릭 위치 = 커서가 이 시간 이상 머물렀던 마지막 자리 (버튼을 겨누던 곳)
     click_dwell_radius: float = 0.04  # '머물렀다' = 이 거리(화면 비율) 안에서만 움직임
     click_dwell_search_s: float = 1.5  # 머문 자리를 찾는 범위 (멈춘 시각부터 거꾸로)
@@ -231,9 +233,15 @@ class GestureInterpreter:
             # ②는 매 장면 높이 기록이 필요해서 항상 먼저 계산한다
             curling = self._curling(hand, t)
             moved = None
-            if hand.label in self.cfg.pointer_labels and not curling \
-                    and not self._finger_curled(hand, t):
-                moved = self._update_cursor(hand)
+            if hand.label in self.cfg.pointer_labels and not curling:
+                finger_block = self._finger_curled(hand, t)
+                if (finger_block and self._freeze_t is not None
+                        and t - self._freeze_t > self.cfg.curl_freeze_max_s):
+                    # 오래 멈춰 있는데 모델은 계속 가리키기 → 관절점 판정이 틀린 것 (앞으로 가리킨 손 등)
+                    finger_block = False
+                    self._ext_hist.clear()
+                if not finger_block:
+                    moved = self._update_cursor(hand)
             if moved is None:
                 if self._freeze_t is None and self._cursor is not None:
                     self._freeze_t = t
@@ -347,6 +355,8 @@ class GestureInterpreter:
         hist = [h for h in self._cursor_hist if end_t - c.click_dwell_search_s <= h[0] <= end_t]
         for i in range(len(hist) - 1, -1, -1):      # 최근 것부터
             ti, xi, yi = hist[i]
+            if min(xi, yi) < 0.01 or max(xi, yi) > 0.99:
+                continue   # 화면 끝에 붙어 '멈춘' 것은 겨눈 게 아님 (손은 계속 움직이는 중)
             j, ok = i, True
             # ti 기준 click_dwell_s 전까지의 점들이 모두 반경 안인가
             while j > 0 and ti - hist[j - 1][0] <= c.click_dwell_s:

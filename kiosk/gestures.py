@@ -113,6 +113,7 @@ class GestureConfig:
     pose_curl_ratio: float = 0.0     # 검지 끝~손목 거리 < 둘째 마디~손목 거리 × 이 값 → 접는 중 (0 = 끔:
     #                                  카메라 쪽으로 가리키면 손가락이 짧아 보여 계속 멈춰 버림)
     pose_curl_drop: float = 0.15     # 검지 펴짐 정도(위 두 거리의 비)가 최근 최대보다 이만큼 줄면 접는 중 (0 = 끔)
+    click_pose_drop: float = 0.25    # 박스가 덜 줄어도, 관절점 펴짐 정도가 가리킬 때보다 이만큼 줄면 '정말 쥠' (0 = 끔)
     curl_freeze_max_s: float = 0.5   # 관절점 때문에 멈춘 커서는 손동작이 계속 '가리키기'면 이 시간 뒤 다시 움직임
     click_dwell_s: float = 0.2       # 클릭 위치 = 커서가 이 시간 이상 머물렀던 마지막 자리 (버튼을 겨누던 곳)
     click_dwell_radius: float = 0.04  # '머물렀다' = 이 거리(화면 비율) 안에서만 움직임
@@ -181,6 +182,7 @@ class GestureInterpreter:
         self._last_tip: Optional[Tuple[str, float, float]] = None   # 직전 커서 기준점 (출처, x, y)
         self._freeze_t: Optional[float] = None   # 가리키다가 커서를 멈춘 시각 (클릭 위치 기준)
         self._ext_hist: Deque[Tuple[float, float]] = deque(maxlen=30)  # (t, 검지 펴짐 정도)
+        self._pointer_ext: Deque[Tuple[float, float]] = deque(maxlen=60)  # 가리키던 때 펴짐 정도
         self._ext_dropping = False   # 이번 장면에도 펴짐 정도가 계속 줄고 있나 (= 진짜로 접는 중)
         self._click_ref_t: Optional[float] = None   # 클릭할 위치의 시각 (= 접기 시작 직전)
         self.active_box: Optional[Tuple[float, float, float, float]] = None  # 지금 따라가는 손 (화면 표시용)
@@ -208,6 +210,7 @@ class GestureInterpreter:
                 self._cursor_hist.clear()
                 self._heights.clear()
                 self._pointer_heights.clear()
+                self._pointer_ext.clear()
                 self._last_tip = None
                 self._freeze_t = None
                 self._ext_hist.clear()
@@ -227,6 +230,9 @@ class GestureInterpreter:
         # = 손 모양을 바꾸는 중 → 커서를 멈춘다 (주먹 쥐는 동안 박스가 바뀌며 커서가 밀리는 것 방지)
         if hand.label in self.cfg.pointer_labels:
             self._pointer_heights.append((t, hand.box[3] - hand.box[1]))
+            ext = self._ext_of(hand)
+            if ext is not None:
+                self._pointer_ext.append((t, ext))
         if gesture in self.cfg.pointer_labels:
             self._last_pointer_t = t
             # 커서를 멈추는 경우 (주먹 쥐는 중 → 클릭할 곳이 밀리지 않게)
@@ -430,7 +436,31 @@ class GestureInterpreter:
         if not recent:
             return True    # 비교할 기록이 없으면 예전처럼 클릭 허용
         h = hand.box[3] - hand.box[1]
-        return h <= (1.0 - self.cfg.click_min_shrink) * max(recent)
+        if h <= (1.0 - self.cfg.click_min_shrink) * max(recent):
+            return True
+        # 박스로는 덜 줄었어도(카메라 쪽으로 가리키다 쥔 손 등) 관절점상 검지가 확실히 접혔으면 클릭
+        # (2026-12-10 녹화: '누르기'로 인식됐는데 박스가 덜 줄어 클릭이 계속 무시됨)
+        if self.cfg.click_pose_drop > 0:
+            ext = self._ext_of(hand)
+            pe = [e for et, e in self._pointer_ext if t - et <= self.cfg.click_window_s + 0.5]
+            if ext is not None and pe:
+                return ext <= (1.0 - self.cfg.click_pose_drop) * max(pe)
+        return False
+
+    def _ext_of(self, hand: Detection) -> Optional[float]:
+        """검지 펴짐 정도 = (끝~손목) / (둘째 마디~손목). 관절점이 없거나 흐릿하면 None."""
+        pose = self._pose_of(hand)
+        if pose is None:
+            return None
+        wx, wy, wc = pose.kpts[WRIST]
+        px, py, pc = pose.kpts[INDEX_PIP]
+        tx, ty, tc = pose.kpts[INDEX_TIP]
+        if min(wc, pc, tc) < self.cfg.pose_kpt_conf:
+            return None
+        pip_d = math.hypot(px - wx, py - wy)
+        if pip_d < 0.01:        # 관절점이 뭉쳐 있으면 판단하지 않음
+            return None
+        return math.hypot(tx - wx, ty - wy) / pip_d
 
     def _curling(self, hand: Detection, t: float) -> bool:
         """검지를 접는 중인지: 박스 높이가 최근 최대보다 curl_shrink 이상 줄었으면 True.
@@ -466,19 +496,9 @@ class GestureInterpreter:
         """
         if self.cfg.pose_curl_ratio <= 0 and self.cfg.pose_curl_drop <= 0:
             return False
-        pose = self._pose_of(hand)
-        if pose is None:
+        ext = self._ext_of(hand)
+        if ext is None:
             return False
-        wx, wy, wc = pose.kpts[WRIST]
-        px, py, pc = pose.kpts[INDEX_PIP]
-        tx, ty, tc = pose.kpts[INDEX_TIP]
-        k = self.cfg.pose_kpt_conf
-        if min(wc, pc, tc) < k:
-            return False
-        pip_d = math.hypot(px - wx, py - wy)
-        if pip_d < 0.01:        # 관절점이 뭉쳐 있으면 판단하지 않음
-            return False
-        ext = math.hypot(tx - wx, ty - wy) / pip_d
         prev_min = min((e for _, e in self._ext_hist), default=None)
         self._ext_dropping = prev_min is not None and ext < prev_min - 0.02
         while self._ext_hist and t - self._ext_hist[0][0] > self.cfg.curl_window_s:

@@ -87,6 +87,8 @@
       this._lastTip = null;         // 직전 커서 기준점 [출처, x, y]
       this._freezeT = null;         // 가리키다가 커서를 멈춘 시각 (클릭 위치 기준)
       this._extHist = [];           // [t, 검지 펴짐 정도] 최대 30개
+      this._extDropping = false;    // 이번 장면에도 펴짐 정도가 계속 줄고 있나
+      this._clickRefT = null;       // 클릭할 위치의 시각 (= 접기 시작 직전)
       this.activeBox = null;
       this._lockBox = [0, 0, 0, 0];
     }
@@ -135,17 +137,27 @@
         // 커서 멈춤: 이번 장면이 다른 모양 / 박스 높이 급감 / 관절점상 검지 접힘 / 검지 끝 튐
         const curling = this._curling(hand, t);
         let moved = null;
+        let onsetT = null;
         if (c.pointer_labels.includes(hand.label) && !curling) {
           let fingerBlock = this._fingerCurled(hand, t);
+          if (fingerBlock) {   // 펴짐 정도가 최대(±0.02)였던 마지막 때 = 접기 시작 직전
+            const top = Math.max(...this._extHist.map(([, e]) => e));
+            for (const [ht, e] of this._extHist) if (e >= top - 0.02) onsetT = ht;
+          }
           // 오래 멈춰 있는데 모델은 계속 가리키기 → 관절점 판정이 틀린 것 (gestures.py 와 같음)
-          if (fingerBlock && this._freezeT !== null && t - this._freezeT > c.curl_freeze_max_s) {
+          if (fingerBlock && !this._extDropping && this._freezeT !== null
+              && t - this._freezeT > c.curl_freeze_max_s) {
             fingerBlock = false;
             this._extHist = [];
           }
           if (!fingerBlock) moved = this._updateCursor(hand);
         }
         if (moved === null) {
-          if (this._freezeT === null && this._cursor !== null) this._freezeT = t;
+          if (this._freezeT === null && this._cursor !== null) {
+            this._freezeT = t;
+            const ref = t - c.click_freeze_lookback_s;
+            this._clickRefT = onsetT !== null ? Math.min(ref, onsetT) : ref;
+          }
         } else {
           this._freezeT = null;
           const [cx, cy] = moved;
@@ -161,12 +173,14 @@
       if (c.grab_labels.includes(gesture) && c.pointer_labels.includes(prev)
           && this._lastPointerT !== null && t - this._lastPointerT <= c.click_window_s
           && this._cursor !== null && this._reallyClosed(hand, t)) {
-        // 1순위: 멈추기 전 커서가 잠깐 머물던 자리 / 2순위: 멈춘 시각보다 조금 전
-        const endT = this._freezeT !== null ? this._freezeT : t;
-        const dwell = this._dwellPoint(endT);
-        const [cx, cy] = dwell !== null ? dwell
-          : this._freezeT !== null ? this._pointAt(this._freezeT - c.click_freeze_lookback_s)
-            : this._clickPoint(t);
+        // 1순위: 커서가 멈추기 시작한 순간보다 조금 전 / 2순위: 머문 자리 / 3순위: 조금 전 (gestures.py 와 같음)
+        let cx, cy;
+        if (this._freezeT !== null && this._clickRefT !== null) {
+          [cx, cy] = this._pointAt(this._clickRefT);
+        } else {
+          const dwell = this._dwellPoint(t);
+          [cx, cy] = dwell !== null ? dwell : this._clickPoint(t);
+        }
         this._freezeT = null;
         events.push(event("click", { x: cx, y: cy, gesture }));
         this._startCooldown(t);
@@ -315,6 +329,8 @@
       const pipD = Math.hypot(px - wx, py - wy);
       if (pipD < 0.01) return false;
       const ext = Math.hypot(tx - wx, ty - wy) / pipD;
+      this._extDropping = this._extHist.length > 0
+        && ext < Math.min(...this._extHist.map(([, e]) => e)) - 0.02;
       while (this._extHist.length && t - this._extHist[0][0] > c.curl_window_s) this._extHist.shift();
       GestureInterpreter._push(this._extHist, [t, ext], 30);
       if (ext < c.pose_curl_ratio) return true;

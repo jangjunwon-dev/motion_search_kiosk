@@ -181,6 +181,8 @@ class GestureInterpreter:
         self._last_tip: Optional[Tuple[str, float, float]] = None   # 직전 커서 기준점 (출처, x, y)
         self._freeze_t: Optional[float] = None   # 가리키다가 커서를 멈춘 시각 (클릭 위치 기준)
         self._ext_hist: Deque[Tuple[float, float]] = deque(maxlen=30)  # (t, 검지 펴짐 정도)
+        self._ext_dropping = False   # 이번 장면에도 펴짐 정도가 계속 줄고 있나 (= 진짜로 접는 중)
+        self._click_ref_t: Optional[float] = None   # 클릭할 위치의 시각 (= 접기 시작 직전)
         self.active_box: Optional[Tuple[float, float, float, float]] = None  # 지금 따라가는 손 (화면 표시용)
         self._lock_box: Tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)   # 커서를 무엇으로 움직였는지: finger(검지 끝) / box(손 박스)
 
@@ -233,11 +235,17 @@ class GestureInterpreter:
             # ②는 매 장면 높이 기록이 필요해서 항상 먼저 계산한다
             curling = self._curling(hand, t)
             moved = None
+            onset_t = None
             if hand.label in self.cfg.pointer_labels and not curling:
                 finger_block = self._finger_curled(hand, t)
-                if (finger_block and self._freeze_t is not None
+                if finger_block:
+                    # 펴짐 정도가 최대(±0.02)였던 마지막 때 = 손가락을 접기 시작하기 직전
+                    top = max(e for _, e in self._ext_hist)
+                    onset_t = max(ht for ht, e in self._ext_hist if e >= top - 0.02)
+                if (finger_block and not self._ext_dropping and self._freeze_t is not None
                         and t - self._freeze_t > self.cfg.curl_freeze_max_s):
-                    # 오래 멈춰 있는데 모델은 계속 가리키기 → 관절점 판정이 틀린 것 (앞으로 가리킨 손 등)
+                    # 오래 멈춰 있고 손가락도 더 접히지 않는데 모델은 계속 가리키기
+                    # → 관절점 판정이 틀린 것 (앞으로 가리킨 손 등). 계속 접히는 중이면 그대로 멈춤
                     finger_block = False
                     self._ext_hist.clear()
                 if not finger_block:
@@ -245,6 +253,8 @@ class GestureInterpreter:
             if moved is None:
                 if self._freeze_t is None and self._cursor is not None:
                     self._freeze_t = t
+                    ref = t - self.cfg.click_freeze_lookback_s
+                    self._click_ref_t = min(ref, onset_t) if onset_t is not None else ref
             else:
                 self._freeze_t = None
                 cx, cy = moved
@@ -262,16 +272,16 @@ class GestureInterpreter:
                 and self._last_pointer_t is not None
                 and t - self._last_pointer_t <= self.cfg.click_window_s
                 and self._cursor is not None and self._really_closed(hand, t)):
-            end_t = self._freeze_t if self._freeze_t is not None else t
-            # 1순위: 멈추기 전 커서가 잠깐 머물던 자리 (= 버튼을 겨누던 곳)
-            # 2순위: 멈춘 시각(없으면 지금)보다 조금 전 위치
-            dwell = self._dwell_point(end_t)
-            if dwell is not None:
-                cx, cy = dwell
-            elif self._freeze_t is not None:
-                cx, cy = self._point_at(self._freeze_t - self.cfg.click_freeze_lookback_s)
+            # 1순위: 손가락을 접기 시작하기 직전 위치 (관절점 펴짐 정도가 가장 컸던 때,
+            #        관절점이 없으면 커서가 멈추기 시작한 순간보다 조금 전)
+            # 2순위: 멈춤이 없었으면 커서가 잠깐 머물던 마지막 자리 → 그것도 없으면 조금 전 위치
+            # (머문 자리를 1순위로 하면, 글자 위에 머물렀다가 버튼으로 옮겨 바로 쥐었을 때
+            #  예전 자리인 글자를 눌러 버림 — 2026-12-10 녹화)
+            if self._freeze_t is not None and self._click_ref_t is not None:
+                cx, cy = self._point_at(self._click_ref_t)
             else:
-                cx, cy = self._click_point(t)
+                dwell = self._dwell_point(t)
+                cx, cy = dwell if dwell is not None else self._click_point(t)
             self._freeze_t = None
             events.append(KioskEvent("click", x=cx, y=cy, gesture=gesture))
             self._start_cooldown(t)
@@ -469,6 +479,8 @@ class GestureInterpreter:
         if pip_d < 0.01:        # 관절점이 뭉쳐 있으면 판단하지 않음
             return False
         ext = math.hypot(tx - wx, ty - wy) / pip_d
+        prev_min = min((e for _, e in self._ext_hist), default=None)
+        self._ext_dropping = prev_min is not None and ext < prev_min - 0.02
         while self._ext_hist and t - self._ext_hist[0][0] > self.cfg.curl_window_s:
             self._ext_hist.popleft()
         self._ext_hist.append((t, ext))

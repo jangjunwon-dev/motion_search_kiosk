@@ -494,3 +494,31 @@ def test_관절점으로_멈춘_커서도_계속_가리키면_다시_움직임()
         t += DT
     first = [i for i, ev in enumerate(ev_all) if any(e.type == "cursor" for e in ev)]
     assert first and first[0] * DT <= 0.6 + DT     # 0.5초 남짓 뒤에는 다시 따라감
+
+
+def test_다른_곳에_머물다_버튼으로_옮겨_바로_쥐면_버튼을_누름():
+    """글자 위에 머물렀다가 아래 버튼으로 옮겨 곧바로 주먹 → 예전 자리(글자)가 아니라 버튼 (2026-12-10 녹화)."""
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    t = 0.0
+
+    def at(y_tip, label="one", tip_y_off=0.0, frames=1):
+        nonlocal t
+        out = []
+        for _ in range(frames):
+            box = (0.4, y_tip - 0.05, 0.6, y_tip + 0.45)
+            pose = _hand_pose(box, (0.5, y_tip + tip_y_off), pip=(0.5, y_tip + 0.17),
+                              wrist=(0.5, y_tip + 0.4))
+            det_box = box if label == "one" else (0.4, y_tip + 0.15, 0.6, y_tip + 0.45)
+            out += g.update([Detection(label, 0.9, det_box)], t, [pose])
+            t += DT
+        return out
+
+    at(0.30, frames=20)                      # 글자 위에 오래 머묾
+    for i in range(1, 6):                    # 아래 버튼으로 이동
+        at(0.30 + 0.01 * i)
+    button = g._cursor
+    for k in range(1, 6):                    # 바로 검지를 접기 시작 (끝이 손바닥 쪽으로)
+        at(0.35, tip_y_off=0.04 * k)
+    ev = at(0.35, label="fist", tip_y_off=0.25, frames=8)
+    clicks = [e for e in ev if e.type == "click"]
+    assert clicks and abs(clicks[0].y - button[1]) < 0.06

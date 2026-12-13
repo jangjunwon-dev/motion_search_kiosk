@@ -62,6 +62,11 @@
    "palm",
    "stop"
   ],
+  "wave_enabled": true,
+  "wave_window_s": 1.0,
+  "wave_min_amp": 0.1,
+  "wave_reversals": 2,
+  "wave_gap_s": 0.25,
   "swipe_gap_s": 0.2,
   "hold_commands": {
    "like": "confirm",

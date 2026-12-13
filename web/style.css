@@ -37,6 +37,15 @@ button { font-family: inherit; cursor: none; border: 0; background: none; color:
 .timer { font-size: 2.6cqw; font-weight: 800; font-variant-numeric: tabular-nums; }
 .lang-btn { font-size: 2.2cqw; font-weight: 800; padding: 0.8cqw 1.6cqw; border-radius: 99cqw;
   border: 0.25cqw solid rgba(255, 255, 255, .5); }
+.cart-btn { font-size: 2.6cqw; font-weight: 900; padding: 0.8cqw 1.8cqw; border-radius: 99cqw; background: #333;
+  color: #fff; border: 0.3cqw solid #555; }
+.cart-btn.has { background: var(--red); border-color: var(--red); }
+.cart-btn b { font-size: 2.4cqw; }
+.cart-float { display: none; position: absolute; right: 3cqw; top: 3cqw; z-index: 5; font-size: 3cqw; font-weight: 900;
+  padding: 1.4cqw 2.6cqw; border-radius: 99cqw; background: #fff; color: var(--red); box-shadow: 0 0.6cqw 2cqw rgba(0,0,0,.25); }
+.cart-float.show { display: block; }
+.cart-float b { background: var(--red); color: #fff; border-radius: 99cqw; padding: 0.2cqw 1.2cqw; margin-left: 0.6cqw; }
+#screen-start { position: relative; }
 .ktop-note { margin-left: auto; font-size: 1.8cqw; opacity: .75; text-align: right; line-height: 1.25; }
 .steps { display: flex; justify-content: space-between; padding: 1.6cqw 2.4cqw 0; border-bottom: 1px solid var(--line); }
 .step { display: flex; align-items: center; gap: 1cqw; padding-bottom: 1.4cqw; font-size: 2cqw; color: #9a9a9a;

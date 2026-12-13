@@ -568,3 +568,28 @@ def test_빠르게_쓸다가_한두_장면_다른_이름으로_보여도_넘기�
         swipes += [e for e in g.update([hand(lab, cx=0.75 - 0.03 * i, cy=0.5)], t) if e.type == "swipe"]
         t += DT
     assert len(swipes) == 1
+
+
+def test_손을_좌우로_흔들면_모양과_상관없이_다음_페이지():
+    """흔드는 손은 흐려져 손바닥·가리키기·no_gesture 를 오가고 가끔 안 잡힘 (2026-12-13 녹화)."""
+    g = GestureInterpreter(GestureConfig())
+    xs = [0.5, 0.56, 0.62, 0.66, 0.6, 0.53, 0.47, 0.44, None, 0.52, 0.58, 0.64]
+    labs = ["palm", "palm", "one", "no_gesture", "no_gesture", "one", "palm", "no_gesture", None,
+            "one", "palm", "no_gesture"]
+    t, evs = 0.0, []
+    for x, lab in zip(xs, labs):
+        dets = [] if x is None else [hand(lab, cx=x, cy=0.5)]
+        evs += g.update(dets, t)
+        t += DT
+    sw = [e for e in evs if e.type == "swipe"]
+    assert len(sw) == 1 and sw[0].gesture == "wave" and sw[0].direction == "left"
+
+
+def test_가리키며_커서를_한쪽으로_옮기면_흔들기_아님():
+    g = GestureInterpreter(GestureConfig())
+    t, evs = 0.0, []
+    for i in range(40):                      # 오른쪽으로 크게 한 번, 천천히 조금 되돌아옴
+        x = 0.3 + 0.012 * min(i, 30) - 0.003 * max(0, i - 30)
+        evs += g.update([hand("one", cx=x, cy=0.5)], t)
+        t += DT
+    assert not [e for e in evs if e.type == "swipe"]

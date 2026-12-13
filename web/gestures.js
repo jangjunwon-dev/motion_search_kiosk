@@ -26,6 +26,7 @@
     lost_after_s: 1.0, same_hand_iou: 0.5,
     pointer_labels: ["one", "point"], grab_labels: ["fist", "grabbing", "grip"],
     swipe_labels: ["palm", "stop"], swipe_gap_s: 0.2,
+    wave_enabled: true, wave_window_s: 1.0, wave_min_amp: 0.10, wave_reversals: 2, wave_gap_s: 0.25,
     hold_commands: { like: "confirm", dislike: "back", peace: "home" },
   };
 
@@ -76,6 +77,7 @@
       this._rivalConf = 0;
       this._holdStart = 0;
       this._cooldownUntil = 0;
+      this._waveTrack = [];         // [t, x, y] 흔들기 판정용 (최대 90개)
       this._lastSeenT = null;
       this._lostSent = true;
       this.stableGesture = null;
@@ -102,6 +104,15 @@
       this._poses = poses || [];
       const hand = this.selectActiveHand(detections, t);
       this.activeBox = hand ? hand.box : null;
+
+      // 좌우 흔들기: 손 모양과 상관없이 위치만 봄 (gestures.py 와 같음)
+      if (this._checkWave(detections, t) && t >= this._cooldownUntil) {
+        this._startCooldown(t);
+        this._palmTrack = [];
+        this._holdLabel = null;
+        events.push(event("swipe", { direction: "left", gesture: "wave" }));
+        return events;
+      }
 
       if (!hand) {
         GestureInterpreter._push(this._votes, "none", c.vote_window);
@@ -388,6 +399,42 @@
         this._cursor = [a * target[0] + (1 - a) * this._cursor[0], a * target[1] + (1 - a) * this._cursor[1]];
       }
       return [round(this._cursor[0], 4), round(this._cursor[1], 4)];
+    }
+
+    _checkWave(detections, t) {
+      const c = this.cfg;
+      if (!c.wave_enabled) return false;
+      const cands = detections.filter((d) => d.conf >= c.min_conf && area(d.box) >= c.min_hand_area);
+      while (this._waveTrack.length && t - this._waveTrack[0][0] > c.wave_window_s) this._waveTrack.shift();
+      if (!cands.length) {
+        const last = this._waveTrack[this._waveTrack.length - 1];
+        if (last && t - last[0] > c.wave_gap_s) this._waveTrack = [];
+        return false;
+      }
+      let d;
+      if (this._waveTrack.length) {
+        const [, lx, ly] = this._waveTrack[this._waveTrack.length - 1];
+        const dist = (b) => { const [x, y] = center(b.box); return (x - lx) ** 2 + (y - ly) ** 2; };
+        d = cands[0];
+        for (const e of cands) if (dist(e) < dist(d)) d = e;
+      } else {
+        d = cands[0];
+        for (const e of cands) if (area(e.box) > area(d.box)) d = e;
+      }
+      const [cx, cy] = center(d.box);
+      GestureInterpreter._push(this._waveTrack, [t, cx, cy], 90);
+      let ref = this._waveTrack[0][1], dir = 0, rev = 0;
+      for (const [, x] of this._waveTrack.slice(1)) {
+        if (dir === 0) {
+          if (Math.abs(x - ref) >= c.wave_min_amp) { dir = x > ref ? 1 : -1; ref = x; }
+        } else if (dir === 1) {
+          if (x > ref) ref = x;
+          else if (ref - x >= c.wave_min_amp) { dir = -1; ref = x; rev++; }
+        } else if (x < ref) ref = x;
+        else if (x - ref >= c.wave_min_amp) { dir = 1; ref = x; rev++; }
+      }
+      if (rev >= c.wave_reversals) { this._waveTrack = []; return true; }
+      return false;
     }
 
     _checkSwipe(hand, gesture, t) {

@@ -133,6 +133,11 @@ class GestureConfig:
     pointer_labels: Tuple[str, ...] = ("one", "point")
     grab_labels: Tuple[str, ...] = ("fist", "grabbing", "grip")
     swipe_labels: Tuple[str, ...] = ("palm", "stop")
+    wave_enabled: bool = True        # 손을 좌우로 흔들기 = 다음 페이지 (손 모양 상관없음 — 흔들면 모델이 손바닥으로 못 봄)
+    wave_window_s: float = 1.0       # 이 시간 안에
+    wave_min_amp: float = 0.10       # 한 번 움직일 때 이만큼(카메라 폭 비율) 이상 가고
+    wave_reversals: int = 2          # 방향이 이만큼 바뀌면 흔들기 (오른→왼→오른 = 2번)
+    wave_gap_s: float = 0.25         # 흔들 때 흐려져 손이 잠깐 안 잡혀도 이어서 판정
     swipe_gap_s: float = 0.2         # 손바닥이 이 시간 이내로 잠깐 다른 이름으로 보여도 쓸기 궤적 유지 (움직이면 흐려짐)
     hold_commands: dict = field(default_factory=lambda: {
         "like": "confirm",
@@ -172,6 +177,7 @@ class GestureInterpreter:
         self._rival_conf: float = 0.0     # 같은 손에 겹친 '다른 이름' 박스 중 최고 신뢰도
         self._hold_start: float = 0.0
         self._cooldown_until: float = 0.0
+        self._wave_track: Deque[Tuple[float, float, float]] = deque(maxlen=90)  # (t, x, y) 흔들기 판정용
         self._last_seen_t: Optional[float] = None
         self._lost_sent = True
         self.stable_gesture: Optional[str] = None
@@ -198,6 +204,14 @@ class GestureInterpreter:
         self._poses = poses or []
         hand = self.select_active_hand(detections, t)
         self.active_box = hand.box if hand is not None else None
+
+        # 좌우 흔들기: 손 모양·다수결과 상관없이 손 위치만 봄 (no_gesture·흐린 장면 포함)
+        if self._check_wave(detections, t) and t >= self._cooldown_until:
+            self._start_cooldown(t)
+            self._palm_track.clear()
+            self._hold_label = None
+            events.append(KioskEvent("swipe", direction="left", gesture="wave"))
+            return events
 
         if hand is None:
             self._votes.append("none")
@@ -575,6 +589,50 @@ class GestureInterpreter:
             # 화면(web/app.js)에서는 left = 다음 페이지, right = 이전 페이지 (스마트폰과 동일)
             return "right" if moved_right_on_screen else "left"
         return None
+
+    def _check_wave(self, detections: List[Detection], t: float) -> bool:
+        """손을 좌우로 흔들었나 (방향이 wave_reversals 번 이상 바뀜).
+
+        흔드는 손은 흐려져서 모델이 손바닥·가리키기·no_gesture 를 오가므로(2026-12-13 녹화)
+        이름은 보지 않고 위치만 본다. 커서를 옮기는 손은 한 방향으로 가거나 천천히 움직여서
+        1초 안에 크게 두 번 꺾이는 일은 드묾.
+        """
+        c = self.cfg
+        if not c.wave_enabled:
+            return False
+        cands = [d for d in detections if d.conf >= c.min_conf and d.area >= c.min_hand_area]
+        while self._wave_track and t - self._wave_track[0][0] > c.wave_window_s:
+            self._wave_track.popleft()
+        if not cands:
+            if self._wave_track and t - self._wave_track[-1][0] > c.wave_gap_s:
+                self._wave_track.clear()
+            return False
+        if self._wave_track:   # 직전 위치와 가장 가까운 손 (여러 손이 있을 때)
+            _, lx, ly = self._wave_track[-1]
+            d = min(cands, key=lambda d: (d.center[0] - lx) ** 2 + (d.center[1] - ly) ** 2)
+        else:
+            d = max(cands, key=lambda d: d.area)
+        cx, cy = d.center
+        self._wave_track.append((t, cx, cy))
+        ref, direction, rev = self._wave_track[0][1], 0, 0
+        for _, x, _ in list(self._wave_track)[1:]:
+            if direction == 0:
+                if abs(x - ref) >= c.wave_min_amp:
+                    direction, ref = (1 if x > ref else -1), x
+            elif direction == 1:
+                if x > ref:
+                    ref = x
+                elif ref - x >= c.wave_min_amp:
+                    direction, ref, rev = -1, x, rev + 1
+            else:
+                if x < ref:
+                    ref = x
+                elif x - ref >= c.wave_min_amp:
+                    direction, ref, rev = 1, x, rev + 1
+        if rev >= c.wave_reversals:
+            self._wave_track.clear()
+            return True
+        return False
 
     def _hold_frame_ok(self, gesture: str, hand: Optional[Detection]) -> bool:
         """이번 장면이 유지형 명령(확인·이전·처음으로)으로 '확실한' 장면인가.

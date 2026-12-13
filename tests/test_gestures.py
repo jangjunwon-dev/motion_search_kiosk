@@ -555,3 +555,16 @@ def test_모양은_그대로인데_주먹으로_잘못_보면_클릭_안됨():
         clicks += [e for e in ev if e.type == "click"]
         t += DT
     assert not clicks
+
+
+def test_빠르게_쓸다가_한두_장면_다른_이름으로_보여도_넘기기():
+    """손을 쓸면 흔들려서 중간에 다른 이름이 섞임 → 그래도 넘기기 (2026-12-13 '넘기기가 잘 안 됨')."""
+    cfg = GestureConfig(swipe_window_s=0.6, swipe_min_dx=0.15)
+    g = GestureInterpreter(cfg)
+    t = 0.0
+    labels = ["palm", "palm", "four", "palm", "fist", "palm", "palm", "palm", "palm", "palm"]
+    swipes = []
+    for i, lab in enumerate(labels):
+        swipes += [e for e in g.update([hand(lab, cx=0.75 - 0.03 * i, cy=0.5)], t) if e.type == "swipe"]
+        t += DT
+    assert len(swipes) == 1

@@ -64,7 +64,12 @@
         <nav class="rail" id="rail"></nav>
         <div class="grid-wrap">
           <div class="grid" id="grid"></div>
-          <div class="pager" id="pager"></div>
+          <!-- 넘기기: 손바닥으로 쓸거나, 화살표를 가리키고 주먹 (마지막 페이지에서는 다음 카테고리로) -->
+          <div class="pager-row">
+            <button class="target pg-btn" data-action="prev"><span data-i18n="page_prev">◀ 이전</span></button>
+            <div class="pager" id="pager"></div>
+            <button class="target pg-btn" data-action="next"><span data-i18n="page_next">다음 ▶</span></button>
+          </div>
         </div>
       </div>
       <!-- 아래 회색 장바구니 패널 -->

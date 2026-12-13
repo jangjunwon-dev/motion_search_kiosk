@@ -593,3 +593,16 @@ def test_가리키며_커서를_한쪽으로_옮기면_흔들기_아님():
         evs += g.update([hand("one", cx=x, cy=0.5)], t)
         t += DT
     assert not [e for e in evs if e.type == "swipe"]
+
+
+def test_옆으로_세운_손은_관절_모델_위치로_흔들기():
+    """손동작 모델이 옆으로 세운 손을 못 찾아도 관절 모델이 찾은 손 위치로 좌우 흔들기 (2026-12-13)."""
+    from kiosk.gestures import HandPose
+
+    g = GestureInterpreter(GestureConfig())
+    t, evs = 0.0, []
+    for x in [0.5, 0.56, 0.62, 0.66, 0.6, 0.53, 0.47, 0.44, 0.52, 0.58, 0.64]:
+        box = (x - 0.06, 0.3, x + 0.06, 0.7)
+        evs += g.update([], t, [HandPose(box, tuple((x, 0.5, 0.9) for _ in range(21)))])
+        t += DT
+    assert [e.gesture for e in evs if e.type == "swipe"] == ["wave"]

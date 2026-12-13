@@ -40,7 +40,8 @@ def web_config(cfg: Dict[str, Any], names: Optional[list] = None, imgsz: int = 4
         },
         "pose": {"enabled": bool(pose_on), "model": POSE_ONNX, "imgsz": imgsz,
                  "conf": pose.get("conf", 0.4), "crop": bool(pose.get("crop", True)),
-                 "crop_scale": pose.get("crop_scale", 1.8)},
+                 "crop_scale": pose.get("crop_scale", 1.8),
+                 "find_hand_when_none": bool(pose.get("find_hand_when_none", True))},
     }
 
 

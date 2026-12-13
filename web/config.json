@@ -97,6 +97,7 @@
   "imgsz": 416,
   "conf": 0.25,
   "crop": true,
-  "crop_scale": 1.8
+  "crop_scale": 1.8,
+  "find_hand_when_none": true
  }
 }

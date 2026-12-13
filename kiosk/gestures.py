@@ -601,6 +601,9 @@ class GestureInterpreter:
         if not c.wave_enabled:
             return False
         cands = [d for d in detections if d.conf >= c.min_conf and d.area >= c.min_hand_area]
+        if not cands:   # 손동작 모델이 못 찾은 손(옆으로 세운 손)은 관절 모델이 찾은 손 위치로
+            cands = [Detection("hand", 1.0, p.box) for p in self._poses
+                     if Detection("hand", 1.0, p.box).area >= c.min_hand_area]
         while self._wave_track and t - self._wave_track[0][0] > c.wave_window_s:
             self._wave_track.popleft()
         if not cands:

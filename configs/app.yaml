@@ -41,6 +41,7 @@ pose:
   crop: true
   crop_scale: 1.8     # 손 박스보다 1.8배 넓게 (손가락 끝이 박스 밖으로 나가도 포함)
   crop_imgsz: 320     # 잘라낸 사진 크기 (작아서 전체 640 보다 빠름)
+  find_hand_when_none: true   # 손동작 모델이 손을 못 찾으면(옆으로 세운 손 등) 관절 모델로 화면 전체에서 찾아 좌우 흔들기에 씀
   device: null
 
 gesture:

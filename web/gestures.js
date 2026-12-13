@@ -404,7 +404,10 @@
     _checkWave(detections, t) {
       const c = this.cfg;
       if (!c.wave_enabled) return false;
-      const cands = detections.filter((d) => d.conf >= c.min_conf && area(d.box) >= c.min_hand_area);
+      let cands = detections.filter((d) => d.conf >= c.min_conf && area(d.box) >= c.min_hand_area);
+      if (!cands.length) {   // 손동작 모델이 못 찾은 손(옆으로 세운 손)은 관절 모델이 찾은 손 위치로
+        cands = this._poses.filter((p) => area(p.box) >= c.min_hand_area).map((p) => ({ label: "hand", conf: 1, box: p.box }));
+      }
       while (this._waveTrack.length && t - this._waveTrack[0][0] > c.wave_window_s) this._waveTrack.shift();
       if (!cands.length) {
         const last = this._waveTrack[this._waveTrack.length - 1];

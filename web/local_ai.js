@@ -195,7 +195,12 @@
       const o = r[this.det.outputNames[0]];
       const dets = parseDetections(o.data, o.dims, this.lb, d.conf, d.names, d.label_map || {});
       let poses = [];
-      if (this.pose && dets.length) {
+      if (this.pose && !dets.length && this.cfg.pose.find_hand_when_none !== false) {
+        // 손동작 모델이 손을 못 찾은 장면은 관절 모델로 화면 전체에서 손 찾기 (좌우 흔들기용, kiosk/engine.py 와 같음)
+        const rp = await this.pose.run({ [this.pose.inputNames[0]]: x });
+        const op = rp[this.pose.outputNames[0]];
+        poses = parsePoses(op.data, op.dims, this.lb, this.cfg.pose.conf);
+      } else if (this.pose && dets.length) {
         const pc = this.cfg.pose;
         if (pc.crop !== false) {
           const W = video.videoWidth, H = video.videoHeight;

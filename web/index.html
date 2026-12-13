@@ -21,14 +21,14 @@
     </div>
     <!-- 단계 표시 -->
     <nav class="steps">
-      <div class="step"><i>1</i><span data-i18n="step_place">포장/매장선택</span></div>
+      <div class="step"><i>1</i><span data-i18n="step_place">주문방식선택</span></div>
       <div class="step"><i>2</i><span data-i18n="step_menu">메뉴선택</span></div>
       <div class="step"><i>3</i><span data-i18n="step_confirm">주문확인</span></div>
       <div class="step"><i>4</i><span data-i18n="step_pay">결제하기</span></div>
       <div class="step"><i>5</i><span data-i18n="step_done">결제완료</span></div>
     </nav>
 
-    <!-- ① 시작: 식사 장소 선택 -->
+    <!-- ① 시작: 주문 방식 선택 (매장식사·포장·배달) -->
     <section class="screen" id="screen-start">
       <div class="promo">
         <div class="promo-food">🍔<span>🍟</span><span>🥤</span></div>
@@ -39,13 +39,16 @@
         </div>
       </div>
       <div class="place">
-        <h2 data-i18n="choose_place">식사 장소를 선택해 주세요</h2>
+        <h2 data-i18n="choose_place">주문 방식을 선택해 주세요</h2>
         <div class="place-row">
           <button class="target place-card" data-action="place" data-place="dine">
             <span class="pc-icon">🍽️</span><span data-i18n="place_dine">매장식사</span>
           </button>
           <button class="target place-card" data-action="place" data-place="takeout">
             <span class="pc-icon">🛍️</span><span data-i18n="place_takeout">포장주문</span>
+          </button>
+          <button class="target place-card" data-action="place" data-place="delivery">
+            <span class="pc-icon">🛵</span><span data-i18n="place_delivery">배달주문</span>
           </button>
         </div>
         <p class="place-hint" data-i18n-html="place_hint">☝️ 검지를 <b>위로 세워</b> 가리키고 ✊ 주먹을 쥐면 눌러져요<br>👍 엄지를 0.7초 유지하면 매장식사</p>

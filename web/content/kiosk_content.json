@@ -1,148 +1,410 @@
 {
-  "_comment": "롯데리아 메뉴로 만든 비접촉 주문 키오스크 — 수업용 데모이며 롯데리아와 무관. 버거 가격은 source 의 공개 가격 조사 기준(매장·시기별로 다를 수 있음), 사이드·음료 가격은 확인 못 한 예시. 세트 = 버거 + 포테이토 + 콜라. 영어(en)·일본어(ja)는 i18n 안에 (화면 표시용 번역, 메뉴 이름은 뜻을 살린 번역).",
+  "_comment": "롯데리아 메뉴로 만든 비접촉 주문 키오스크 — 수업용 데모이며 롯데리아와 무관. 메뉴 이름·가격은 롯데잇츠 롯데리아 브랜드 페이지(2026-12-11 확인) 기준, 매장·시기별로 다를 수 있음. 세트 가격·L 사이즈·조각 수는 롯데리아 매장 메뉴판(2026.09~, 사용자 제공 사진) 기준 (세트 = 버거 + 포테이토 + 음료). 메뉴판에 없는 신메뉴 4종은 단품만. 공식 제품 사진은 저작권 때문에 쓰지 않고 이모지로 표시. 영어(en)·일본어(ja)는 i18n 안에 (화면 표시용 번역). 매장식사 가격·세트·옵션은 롯데잇츠 매장식사 주문 페이지(전북도청점), 배달 단품 가격은 배달 주문 페이지(잠실새내점) 기준 — 배달 세트 가격은 페이지에 없어 '매장 세트 가격 + 배달 단품 차액'으로 계산(추정).",
   "title": "롯데리아 메뉴 비접촉 주문",
   "subtitle": "화면을 만지지 않고 손동작으로 주문하세요 · 수업용 데모 (롯데리아와 무관)",
-  "set_desc": "세트 = 버거 + 포테이토 + 콜라",
+  "set_desc": "세트 = 버거 + 포테이토 + 음료",
   "categories": [
     {
       "id": "burger",
       "icon": "🍔",
       "name": "버거",
       "desc": "단품 · 세트",
+      "i18n": {
+        "en": {
+          "name": "Burgers",
+          "desc": "Single · Set"
+        },
+        "ja": {
+          "name": "バーガー",
+          "desc": "単品・セット"
+        }
+      },
       "items": [
         {
-          "id": "bulgogi",
-          "title": "불고기버거",
-          "emoji": "🍔",
-          "subtitle": "단품 5,100원 · 세트 7,500원",
-          "body": "불고기 패티 버거. 세트는 포테이토 + 콜라 포함.",
-          "price": 5100,
-          "set_price": 7500,
+          "id": "musinsa_pack",
+          "title": "무신사무진장팩",
+          "emoji": "🎁",
+          "body": "무신사 무진장 버거 1종(스모키 더블비프 or 스모키 치킨비프) + 양념감자 + 치즈스틱 + 콜라R 한정팩.",
+          "price": 11500,
           "tags": [
             "인기",
-            "불고기"
+            "팩"
           ],
-          "source": "한국물가정보 생활물가(패스트푸드) — 롯데리아 단품·세트 가격 (2026-11 확인)",
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
           "i18n": {
             "en": {
-              "title": "Bulgogi Burger",
-              "subtitle": "Single ₩5,100 · Set ₩7,500",
-              "body": "Burger with a bulgogi (Korean marinated beef) patty. Set comes with fries + cola.",
+              "title": "MUSINSA Mujinjang Pack",
+              "body": "Limited pack: one MUSINSA Mujinjang burger + seasoned fries + cheese stick + regular cola.",
               "tags": [
                 "Popular",
-                "Bulgogi"
-              ]
+                "Pack"
+              ],
+              "subtitle": "₩11,500"
             },
             "ja": {
-              "title": "プルコギバーガー",
-              "subtitle": "単品 5,100ウォン・セット 7,500ウォン",
-              "body": "プルコギ（韓国風甘辛焼肉）パティのバーガー。セットはポテト + コーラ付き。",
+              "title": "ムシンサ ムジンジャン パック",
+              "body": "限定パック：ムシンサ ムジンジャン バーガー1種＋味付けポテト＋チーズスティック＋コーラR。",
               "tags": [
                 "人気",
-                "プルコギ"
-              ]
+                "パック"
+              ],
+              "subtitle": "11,500ウォン"
+            }
+          },
+          "subtitle": "11,500원"
+        },
+        {
+          "id": "musinsa_smoky_double_beef",
+          "title": "무신사 무진장 스모키 더블비프",
+          "emoji": "🥓",
+          "subtitle": "단품 7,900원 · 세트 9,900원",
+          "body": "든든한 더블패티에 은은한 스모키향 훈연 특제소스를 더한 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 7900,
+          "tags": [
+            "인기"
+          ],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "MUSINSA Mujinjang Smoky Double Beef",
+              "body": "Double patties with a smoky house sauce. Set comes with fries + a drink.",
+              "tags": [
+                "Popular"
+              ],
+              "subtitle": "Single ₩7,900 · Set ₩9,900"
+            },
+            "ja": {
+              "title": "ムシンサ ムジンジャン スモーキーダブルビーフ",
+              "body": "ダブルパティにスモーキーな特製ソース。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気"
+              ],
+              "subtitle": "単品 7,900ウォン・セット 9,900ウォン"
+            }
+          },
+          "set_price": 9900,
+          "bun": true,
+          "delivery_price": 8800
+        },
+        {
+          "id": "musinsa_smoky_chicken_beef",
+          "title": "무신사 무진장 스모키치킨비프",
+          "emoji": "🍔",
+          "subtitle": "단품 9,700원 · 세트 11,700원",
+          "body": "든든한 더블패티에 은은한 스모키향 훈연 특제소스를 더한 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 9700,
+          "tags": [
+            "인기"
+          ],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "MUSINSA Mujinjang Smoky Chicken Beef",
+              "body": "Double patties with a smoky house sauce. Set comes with fries + a drink.",
+              "tags": [
+                "Popular"
+              ],
+              "subtitle": "Single ₩9,700 · Set ₩11,700"
+            },
+            "ja": {
+              "title": "ムシンサ ムジンジャン スモーキーチキンビーフ",
+              "body": "ダブルパティにスモーキーな特製ソース。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気"
+              ],
+              "subtitle": "単品 9,700ウォン・セット 11,700ウォン"
+            }
+          },
+          "set_price": 11700,
+          "bun": true,
+          "delivery_price": 10600
+        },
+        {
+          "id": "ria_bulgogi_red",
+          "title": "리아 불고기 레드",
+          "emoji": "🌶️",
+          "subtitle": "단품 6,200원 · 세트 8,500원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 6200,
+          "set_price": 8500,
+          "tags": [
+            "인기"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Ria Bulgogi Red",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Popular"
+              ],
+              "subtitle": "Single ₩6,200 · Set ₩8,500"
+            },
+            "ja": {
+              "title": "リア プルコギ レッド",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気"
+              ],
+              "subtitle": "単品 6,200ウォン・セット 8,500ウォン"
             }
           }
         },
         {
-          "id": "shrimp",
-          "title": "새우버거",
+          "id": "ria_bulgogi_double_red",
+          "title": "리아 불고기 더블 레드",
+          "emoji": "🌶️",
+          "subtitle": "단품 8,000원 · 세트 10,100원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 8000,
+          "set_price": 10100,
+          "tags": [
+            "인기",
+            "더블"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Ria Bulgogi Double Red",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Popular",
+                "Double"
+              ],
+              "subtitle": "Single ₩8,000 · Set ₩10,100"
+            },
+            "ja": {
+              "title": "リア プルコギ ダブル レッド",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気",
+                "ダブル"
+              ],
+              "subtitle": "単品 8,000ウォン・セット 10,100ウォン"
+            }
+          }
+        },
+        {
+          "id": "ria_thick_shrimp",
+          "title": "리아 두툼새우",
           "emoji": "🦐",
-          "subtitle": "단품 5,100원 · 세트 7,500원",
-          "body": "새우 패티 버거. 세트는 포테이토 + 콜라 포함.",
-          "price": 5100,
-          "set_price": 7500,
+          "subtitle": "7,900원",
+          "body": "롯데리아 버거. 세트 가격은 확인 전이라 단품으로 담깁니다.",
+          "price": 7900,
           "tags": [
-            "인기",
-            "새우"
+            "인기"
           ],
-          "source": "한국물가정보 생활물가(패스트푸드) — 롯데리아 단품·세트 가격 (2026-11 확인)",
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
           "i18n": {
             "en": {
-              "title": "Shrimp Burger",
-              "subtitle": "Single ₩5,100 · Set ₩7,500",
-              "body": "Burger with a shrimp patty. Set comes with fries + cola.",
+              "title": "Ria Thick Shrimp",
+              "body": "Lotteria burger. Set price not confirmed yet, so it is added as a single item.",
               "tags": [
-                "Popular",
-                "Shrimp"
-              ]
+                "Popular"
+              ],
+              "subtitle": "₩7,900"
             },
             "ja": {
-              "title": "エビバーガー",
-              "subtitle": "単品 5,100ウォン・セット 7,500ウォン",
-              "body": "エビのパティのバーガー。セットはポテト + コーラ付き。",
+              "title": "リア 厚切りエビ",
+              "body": "ロッテリアのバーガー。セット価格は未確認のため単品で追加されます。",
               "tags": [
-                "人気",
-                "エビ"
-              ]
+                "人気"
+              ],
+              "subtitle": "7,900ウォン"
             }
           }
         },
         {
-          "id": "teri",
-          "title": "데리버거",
-          "emoji": "🍔",
-          "subtitle": "단품 3,800원 · 세트 6,300원",
-          "body": "작고 가벼운 데리야끼 소스 버거. 세트는 포테이토 + 콜라 포함.",
-          "price": 3800,
-          "set_price": 6300,
+          "id": "ria_thick_shrimp_tomato",
+          "title": "리아 두툼새우 스파이시토마토",
+          "emoji": "🍅",
+          "subtitle": "7,900원",
+          "body": "롯데리아 버거. 세트 가격은 확인 전이라 단품으로 담깁니다.",
+          "price": 7900,
           "tags": [
-            "가성비"
+            "인기"
           ],
-          "source": "한국물가정보 생활물가(패스트푸드) — 롯데리아 단품·세트 가격 (2026-11 확인)",
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
           "i18n": {
             "en": {
-              "title": "Teri Burger",
-              "subtitle": "Single ₩3,800 · Set ₩6,300",
-              "body": "Small, light burger with teriyaki sauce. Set comes with fries + cola.",
+              "title": "Ria Thick Shrimp Spicy Tomato",
+              "body": "Lotteria burger. Set price not confirmed yet, so it is added as a single item.",
               "tags": [
-                "Best value"
-              ]
+                "Popular"
+              ],
+              "subtitle": "₩7,900"
             },
             "ja": {
-              "title": "テリバーガー",
-              "subtitle": "単品 3,800ウォン・セット 6,300ウォン",
-              "body": "小さめで軽い照り焼きソースのバーガー。セットはポテト + コーラ付き。",
+              "title": "リア 厚切りエビ スパイシートマト",
+              "body": "ロッテリアのバーガー。セット価格は未確認のため単品で追加されます。",
               "tags": [
-                "お手頃"
-              ]
+                "人気"
+              ],
+              "subtitle": "7,900ウォン"
             }
           }
         },
         {
-          "id": "hanwoo",
-          "title": "한우불고기버거",
-          "emoji": "🐂",
-          "subtitle": "단품 9,200원 · 세트 11,200원",
-          "body": "한우 패티를 사용한 불고기 버거. 세트는 포테이토 + 콜라 포함.",
-          "price": 9200,
-          "set_price": 11200,
+          "id": "hawaiian_mozza",
+          "title": "하와이안 모짜렐라버거",
+          "emoji": "🍍",
+          "subtitle": "8,800원",
+          "body": "롯데리아 버거. 세트 가격은 확인 전이라 단품으로 담깁니다.",
+          "price": 8800,
           "tags": [
-            "프리미엄"
+            "인기"
           ],
-          "source": "한국물가정보 생활물가(패스트푸드) — 롯데리아 단품·세트 가격 (2026-11 확인)",
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
           "i18n": {
             "en": {
-              "title": "Hanwoo Bulgogi Burger",
-              "subtitle": "Single ₩9,200 · Set ₩11,200",
-              "body": "Bulgogi burger made with a Hanwoo (Korean beef) patty. Set comes with fries + cola.",
+              "title": "Hawaiian Mozzarella Burger",
+              "body": "Lotteria burger. Set price not confirmed yet, so it is added as a single item.",
               "tags": [
-                "Premium"
-              ]
+                "Popular"
+              ],
+              "subtitle": "₩8,800"
             },
             "ja": {
-              "title": "韓牛プルコギバーガー",
-              "subtitle": "単品 9,200ウォン・セット 11,200ウォン",
-              "body": "韓牛パティを使ったプルコギバーガー。セットはポテト + コーラ付き。",
+              "title": "ハワイアン モッツァレラバーガー",
+              "body": "ロッテリアのバーガー。セット価格は未確認のため単品で追加されます。",
               "tags": [
-                "プレミアム"
-              ]
+                "人気"
+              ],
+              "subtitle": "8,800ウォン"
             }
           }
+        },
+        {
+          "id": "crispy_chicken_greek",
+          "title": "통다리 크리스피치킨버거(그릭랜치)",
+          "emoji": "🍗",
+          "subtitle": "단품 6,900원 · 세트 8,900원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 6900,
+          "set_price": 8900,
+          "tags": [
+            "인기"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Whole-Leg Crispy Chicken Burger (Greek Ranch)",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Popular"
+              ],
+              "subtitle": "Single ₩6,900 · Set ₩8,900"
+            },
+            "ja": {
+              "title": "もも肉クリスピーチキンバーガー（グリークランチ）",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気"
+              ],
+              "subtitle": "単品 6,900ウォン・セット 8,900ウォン"
+            }
+          },
+          "delivery_price": 7800
+        },
+        {
+          "id": "crispy_chicken_fire",
+          "title": "통다리 크리스피치킨버거(파이어핫)",
+          "emoji": "🔥",
+          "subtitle": "단품 6,900원 · 세트 8,900원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 6900,
+          "set_price": 8900,
+          "tags": [
+            "인기"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Whole-Leg Crispy Chicken Burger (Fire Hot)",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Popular"
+              ],
+              "subtitle": "Single ₩6,900 · Set ₩8,900"
+            },
+            "ja": {
+              "title": "もも肉クリスピーチキンバーガー（ファイアホット）",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気"
+              ],
+              "subtitle": "単品 6,900ウォン・セット 8,900ウォン"
+            }
+          },
+          "delivery_price": 7800
+        },
+        {
+          "id": "napoli_tomato",
+          "title": "나폴리 모짜렐라버거 토마토바질",
+          "emoji": "🍅",
+          "subtitle": "단품 9,300원 · 세트 11,500원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 9300,
+          "set_price": 11500,
+          "tags": [
+            "인기"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Napoli Mozzarella Burger Tomato Basil",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Popular"
+              ],
+              "subtitle": "Single ₩9,300 · Set ₩11,500"
+            },
+            "ja": {
+              "title": "ナポリ モッツァレラバーガー トマトバジル",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気"
+              ],
+              "subtitle": "単品 9,300ウォン・セット 11,500ウォン"
+            }
+          },
+          "delivery_price": 10200
+        },
+        {
+          "id": "napoli_balsamic",
+          "title": "나폴리 모짜렐라버거 발사믹바질",
+          "emoji": "🧀",
+          "subtitle": "단품 9,300원 · 세트 11,500원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 9300,
+          "set_price": 11500,
+          "tags": [
+            "인기"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Napoli Mozzarella Burger Balsamic Basil",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Popular"
+              ],
+              "subtitle": "Single ₩9,300 · Set ₩11,500"
+            },
+            "ja": {
+              "title": "ナポリ モッツァレラバーガー バルサミコバジル",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気"
+              ],
+              "subtitle": "単品 9,300ウォン・セット 11,500ウォン"
+            }
+          },
+          "delivery_price": 10200
         },
         {
           "id": "bibim",
-          "title": "전주비빔라이스버거",
+          "title": "전주 비빔라이스 버거",
           "emoji": "🍚",
           "subtitle": "단품 7,500원 · 세트 9,500원",
           "body": "밥으로 만든 번을 사용한 비빔 라이스 버거. 세트는 포테이토 + 콜라 포함.",
@@ -152,7 +414,7 @@
             "라이스",
             "전주"
           ],
-          "source": "나무위키 '롯데리아/메뉴' 가격표 (2026-11 확인)",
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
           "i18n": {
             "en": {
               "title": "Jeonju Bibim Rice Burger",
@@ -172,11 +434,111 @@
                 "全州"
               ]
             }
-          }
+          },
+          "delivery_price": 8400
+        },
+        {
+          "id": "ria_shrimp_bacon",
+          "title": "리아 새우 베이컨",
+          "emoji": "🥓",
+          "subtitle": "단품 6,200원 · 세트 8,500원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 6200,
+          "set_price": 8500,
+          "tags": [
+            "인기"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Ria Shrimp Bacon",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Popular"
+              ],
+              "subtitle": "Single ₩6,200 · Set ₩8,500"
+            },
+            "ja": {
+              "title": "リア エビ ベーコン",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気"
+              ],
+              "subtitle": "単品 6,200ウォン・セット 8,500ウォン"
+            }
+          },
+          "delivery_price": 7100
+        },
+        {
+          "id": "ria_bulgogi_bacon",
+          "title": "리아 불고기 베이컨",
+          "emoji": "🥓",
+          "subtitle": "단품 6,200원 · 세트 8,500원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 6200,
+          "set_price": 8500,
+          "tags": [
+            "인기"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Ria Bulgogi Bacon",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Popular"
+              ],
+              "subtitle": "Single ₩6,200 · Set ₩8,500"
+            },
+            "ja": {
+              "title": "リア プルコギ ベーコン",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気"
+              ],
+              "subtitle": "単品 6,200ウォン・セット 8,500ウォン"
+            }
+          },
+          "delivery_price": 7100
+        },
+        {
+          "id": "double_classic_cheese",
+          "title": "더블 클래식치즈버거(버터번)",
+          "emoji": "🧀",
+          "subtitle": "단품 7,400원 · 세트 9,500원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 7400,
+          "set_price": 9500,
+          "tags": [
+            "인기",
+            "더블"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Double Classic Cheeseburger (Butter Bun)",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Popular",
+                "Double"
+              ],
+              "subtitle": "Single ₩7,400 · Set ₩9,500"
+            },
+            "ja": {
+              "title": "ダブル クラシックチーズバーガー（バターバンズ）",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気",
+                "ダブル"
+              ],
+              "subtitle": "単品 7,400ウォン・セット 9,500ウォン"
+            }
+          },
+          "delivery_price": 8300
         },
         {
           "id": "teri_double",
-          "title": "데리버거 더블",
+          "title": "더블 데리버거",
           "emoji": "🍔",
           "subtitle": "단품 5,200원 · 세트 7,600원",
           "body": "데리버거의 패티를 두 장으로. 세트는 포테이토 + 콜라 포함.",
@@ -185,7 +547,7 @@
           "tags": [
             "더블"
           ],
-          "source": "나무위키 '롯데리아/메뉴' 가격표 (2026-11 확인)",
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
           "i18n": {
             "en": {
               "title": "Double Teri Burger",
@@ -203,110 +565,2304 @@
                 "ダブル"
               ]
             }
-          }
-        }
-      ],
-      "i18n": {
-        "en": {
-          "name": "Burgers",
-          "desc": "Single · Set"
+          },
+          "delivery_price": 6100
         },
-        "ja": {
-          "name": "バーガー",
-          "desc": "単品・セット"
+        {
+          "id": "double_hanwoo",
+          "title": "더블 한우불고기버거",
+          "emoji": "🐂",
+          "subtitle": "단품 13,200원 · 세트 15,200원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 13200,
+          "set_price": 15200,
+          "tags": [
+            "인기",
+            "더블"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Double Hanwoo Bulgogi Burger",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Popular",
+                "Double"
+              ],
+              "subtitle": "Single ₩13,200 · Set ₩15,200"
+            },
+            "ja": {
+              "title": "ダブル 韓牛プルコギバーガー",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気",
+                "ダブル"
+              ],
+              "subtitle": "単品 13,200ウォン・セット 15,200ウォン"
+            }
+          },
+          "combo_price": 14500,
+          "delivery_price": 14100
+        },
+        {
+          "id": "hanwoo",
+          "title": "한우불고기버거",
+          "emoji": "🐂",
+          "subtitle": "단품 9,200원 · 세트 11,200원",
+          "body": "한우 패티를 사용한 불고기 버거. 세트는 포테이토 + 콜라 포함.",
+          "price": 9200,
+          "set_price": 11200,
+          "tags": [
+            "프리미엄"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Hanwoo Bulgogi Burger",
+              "subtitle": "Single ₩9,200 · Set ₩11,200",
+              "body": "Bulgogi burger made with a Hanwoo (Korean beef) patty. Set comes with fries + cola.",
+              "tags": [
+                "Premium"
+              ]
+            },
+            "ja": {
+              "title": "韓牛プルコギバーガー",
+              "subtitle": "単品 9,200ウォン・セット 11,200ウォン",
+              "body": "韓牛パティを使ったプルコギバーガー。セットはポテト + コーラ付き。",
+              "tags": [
+                "プレミアム"
+              ]
+            }
+          },
+          "combo_price": 10500,
+          "delivery_price": 10100
+        },
+        {
+          "id": "mozza_in_bacon",
+          "title": "모짜렐라 인 더 버거 베이컨",
+          "emoji": "🧀",
+          "subtitle": "단품 8,200원 · 세트 10,300원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 8200,
+          "set_price": 10300,
+          "tags": [
+            "인기"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Mozzarella in the Burger Bacon",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Popular"
+              ],
+              "subtitle": "Single ₩8,200 · Set ₩10,300"
+            },
+            "ja": {
+              "title": "モッツァレラ イン ザ バーガー ベーコン",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "人気"
+              ],
+              "subtitle": "単品 8,200ウォン・セット 10,300ウォン"
+            }
+          },
+          "delivery_price": 9100
+        },
+        {
+          "id": "hanwoo_couple_pack",
+          "title": "한우연인팩",
+          "emoji": "🎁",
+          "subtitle": "17,000원",
+          "body": "한우불고기버거 + 리아 새우 + 치즈스틱 + 포테이토 + 콜라 2잔 (2인분).",
+          "price": 17000,
+          "tags": [
+            "인기",
+            "팩"
+          ],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 구성: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Hanwoo Couple Pack",
+              "body": "Hanwoo Bulgogi Burger + Ria Shrimp + cheese stick + fries + 2 colas (for 2).",
+              "tags": [
+                "Popular",
+                "Pack"
+              ],
+              "subtitle": "₩17,000"
+            },
+            "ja": {
+              "title": "韓牛カップルパック",
+              "body": "韓牛プルコギバーガー＋リア エビ＋チーズスティック＋ポテト＋コーラ2杯（2人分）。",
+              "tags": [
+                "人気",
+                "パック"
+              ],
+              "subtitle": "17,000ウォン"
+            }
+          }
+        },
+        {
+          "id": "hanwoo_premium_pack",
+          "title": "한우명품팩",
+          "emoji": "🎁",
+          "subtitle": "18,800원",
+          "body": "한우불고기버거 + 통다리 크리스피치킨버거 + 치즈스틱 + 양념감자 + 콜라 2잔 (2인분).",
+          "price": 18800,
+          "tags": [
+            "인기",
+            "팩"
+          ],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 구성: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Hanwoo Premium Pack",
+              "body": "Hanwoo Bulgogi Burger + Crispy Chicken Burger + cheese stick + seasoned fries + 2 colas (for 2).",
+              "tags": [
+                "Popular",
+                "Pack"
+              ],
+              "subtitle": "₩18,800"
+            },
+            "ja": {
+              "title": "韓牛プレミアムパック",
+              "body": "韓牛プルコギバーガー＋クリスピーチキンバーガー＋チーズスティック＋味付けポテト＋コーラ2杯（2人分）。",
+              "tags": [
+                "人気",
+                "パック"
+              ],
+              "subtitle": "18,800ウォン"
+            }
+          }
+        },
+        {
+          "id": "double_chicken",
+          "title": "더블 치킨버거",
+          "emoji": "🐔",
+          "subtitle": "단품 6,000원 · 세트 8,300원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 6000,
+          "set_price": 8300,
+          "tags": [
+            "더블"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Double Chicken Burger",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Double"
+              ],
+              "subtitle": "Single ₩6,000 · Set ₩8,300"
+            },
+            "ja": {
+              "title": "ダブル チキンバーガー",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "ダブル"
+              ],
+              "subtitle": "単品 6,000ウォン・セット 8,300ウォン"
+            }
+          },
+          "delivery_price": 6900
+        },
+        {
+          "id": "double_x2",
+          "title": "더블엑스투버거",
+          "emoji": "🍔",
+          "subtitle": "단품 7,400원 · 세트 9,500원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 7400,
+          "set_price": 9500,
+          "tags": [
+            "더블"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Double X2 Burger",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Double"
+              ],
+              "subtitle": "Single ₩7,400 · Set ₩9,500"
+            },
+            "ja": {
+              "title": "ダブルエックスツーバーガー",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "ダブル"
+              ],
+              "subtitle": "単品 7,400ウォン・セット 9,500ウォン"
+            }
+          },
+          "delivery_price": 8300
+        },
+        {
+          "id": "ria_bulgogi_double",
+          "title": "리아 불고기 더블(빅불)",
+          "emoji": "🍔",
+          "subtitle": "단품 7,700원 · 세트 9,800원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 7700,
+          "set_price": 9800,
+          "tags": [
+            "더블"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Ria Bulgogi Double (Big Bull)",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Double"
+              ],
+              "subtitle": "Single ₩7,700 · Set ₩9,800"
+            },
+            "ja": {
+              "title": "リア プルコギ ダブル（ビッグブル）",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "ダブル"
+              ],
+              "subtitle": "単品 7,700ウォン・セット 9,800ウォン"
+            }
+          },
+          "delivery_price": 8600
+        },
+        {
+          "id": "miracle",
+          "title": "미라클버거",
+          "emoji": "🌱",
+          "subtitle": "단품 5,900원 · 세트 8,200원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 5900,
+          "set_price": 8200,
+          "tags": [],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Miracle Burger",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [],
+              "subtitle": "Single ₩5,900 · Set ₩8,200"
+            },
+            "ja": {
+              "title": "ミラクルバーガー",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [],
+              "subtitle": "単品 5,900ウォン・セット 8,200ウォン"
+            }
+          },
+          "delivery_price": 6800
+        },
+        {
+          "id": "double_miracle",
+          "title": "더블 미라클버거",
+          "emoji": "🌱",
+          "subtitle": "단품 7,400원 · 세트 9,500원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 7400,
+          "set_price": 9500,
+          "tags": [
+            "더블"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Double Miracle Burger",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Double"
+              ],
+              "subtitle": "Single ₩7,400 · Set ₩9,500"
+            },
+            "ja": {
+              "title": "ダブル ミラクルバーガー",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "ダブル"
+              ],
+              "subtitle": "単品 7,400ウォン・セット 9,500ウォン"
+            }
+          },
+          "delivery_price": 8300
+        },
+        {
+          "id": "hot_crispy_chicken",
+          "title": "핫크리스피치킨버거",
+          "emoji": "🌶️",
+          "subtitle": "단품 6,400원 · 세트 8,600원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 6400,
+          "set_price": 8600,
+          "tags": [],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Hot Crispy Chicken Burger",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [],
+              "subtitle": "Single ₩6,400 · Set ₩8,600"
+            },
+            "ja": {
+              "title": "ホットクリスピーチキンバーガー",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [],
+              "subtitle": "単品 6,400ウォン・セット 8,600ウォン"
+            }
+          },
+          "delivery_price": 7300
+        },
+        {
+          "id": "ria_square_shrimp_double",
+          "title": "리아 사각새우 더블",
+          "emoji": "🦐",
+          "subtitle": "단품 6,200원 · 세트 8,500원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 6200,
+          "set_price": 8500,
+          "tags": [
+            "더블"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Ria Square Shrimp Double",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [
+                "Double"
+              ],
+              "subtitle": "Single ₩6,200 · Set ₩8,500"
+            },
+            "ja": {
+              "title": "リア 四角エビ ダブル",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [
+                "ダブル"
+              ],
+              "subtitle": "単品 6,200ウォン・セット 8,500ウォン"
+            }
+          },
+          "delivery_price": 7100
+        },
+        {
+          "id": "classic_cheese",
+          "title": "클래식치즈버거(버터번)",
+          "emoji": "🧀",
+          "subtitle": "단품 5,700원 · 세트 8,000원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 5700,
+          "set_price": 8000,
+          "tags": [],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Classic Cheeseburger (Butter Bun)",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [],
+              "subtitle": "Single ₩5,700 · Set ₩8,000"
+            },
+            "ja": {
+              "title": "クラシックチーズバーガー（バターバンズ）",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [],
+              "subtitle": "単品 5,700ウォン・セット 8,000ウォン"
+            }
+          },
+          "delivery_price": 6600
+        },
+        {
+          "id": "bulgogi",
+          "title": "리아 불고기",
+          "emoji": "🍔",
+          "subtitle": "단품 5,100원 · 세트 7,500원",
+          "body": "불고기 패티 버거. 세트는 포테이토 + 콜라 포함.",
+          "price": 5100,
+          "set_price": 7500,
+          "tags": [
+            "인기",
+            "불고기"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Ria Bulgogi",
+              "subtitle": "Single ₩5,100 · Set ₩7,500",
+              "body": "Burger with a bulgogi (Korean marinated beef) patty. Set comes with fries + cola.",
+              "tags": [
+                "Popular",
+                "Bulgogi"
+              ]
+            },
+            "ja": {
+              "title": "リア プルコギ",
+              "subtitle": "単品 5,100ウォン・セット 7,500ウォン",
+              "body": "プルコギ（韓国風甘辛焼肉）パティのバーガー。セットはポテト + コーラ付き。",
+              "tags": [
+                "人気",
+                "プルコギ"
+              ]
+            }
+          },
+          "delivery_price": 6000
+        },
+        {
+          "id": "shrimp",
+          "title": "리아 새우",
+          "emoji": "🦐",
+          "subtitle": "단품 5,100원 · 세트 7,500원",
+          "body": "새우 패티 버거. 세트는 포테이토 + 콜라 포함.",
+          "price": 5100,
+          "set_price": 7500,
+          "tags": [
+            "인기",
+            "새우"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Ria Shrimp",
+              "subtitle": "Single ₩5,100 · Set ₩7,500",
+              "body": "Burger with a shrimp patty. Set comes with fries + cola.",
+              "tags": [
+                "Popular",
+                "Shrimp"
+              ]
+            },
+            "ja": {
+              "title": "リア エビ",
+              "subtitle": "単品 5,100ウォン・セット 7,500ウォン",
+              "body": "エビのパティのバーガー。セットはポテト + コーラ付き。",
+              "tags": [
+                "人気",
+                "エビ"
+              ]
+            }
+          },
+          "delivery_price": 6000
+        },
+        {
+          "id": "chicken_burger",
+          "title": "치킨버거",
+          "emoji": "🐔",
+          "subtitle": "단품 4,500원 · 세트 7,000원",
+          "body": "롯데리아 버거. 세트는 포테이토 + 음료 포함.",
+          "price": 4500,
+          "set_price": 7000,
+          "tags": [],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Chicken Burger",
+              "body": "Lotteria burger. Set comes with fries + a drink.",
+              "tags": [],
+              "subtitle": "Single ₩4,500 · Set ₩7,000"
+            },
+            "ja": {
+              "title": "チキンバーガー",
+              "body": "ロッテリアのバーガー。セットはポテト＋ドリンク付き。",
+              "tags": [],
+              "subtitle": "単品 4,500ウォン・セット 7,000ウォン"
+            }
+          },
+          "delivery_price": 5400
+        },
+        {
+          "id": "teri",
+          "title": "데리버거",
+          "emoji": "🍔",
+          "subtitle": "단품 3,800원 · 세트 6,300원",
+          "body": "작고 가벼운 데리야끼 소스 버거. 세트는 포테이토 + 콜라 포함.",
+          "price": 3800,
+          "set_price": 6300,
+          "tags": [
+            "가성비"
+          ],
+          "source": "단품: 롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인) / 세트: 롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Teri Burger",
+              "subtitle": "Single ₩3,800 · Set ₩6,300",
+              "body": "Small, light burger with teriyaki sauce. Set comes with fries + cola.",
+              "tags": [
+                "Best value"
+              ]
+            },
+            "ja": {
+              "title": "テリバーガー",
+              "subtitle": "単品 3,800ウォン・セット 6,300ウォン",
+              "body": "小さめで軽い照り焼きソースのバーガー。セットはポテト + コーラ付き。",
+              "tags": [
+                "お手頃"
+              ]
+            }
+          },
+          "delivery_price": 4700
         }
-      }
+      ]
     },
     {
       "id": "side",
       "icon": "🍟",
-      "name": "사이드",
-      "desc": "포테이토 · 치즈스틱",
+      "name": "디저트",
+      "desc": "포테이토 · 너겟 · 치즈스틱",
+      "i18n": {
+        "en": {
+          "name": "Sides",
+          "desc": "Fries · Nuggets · Cheese sticks"
+        },
+        "ja": {
+          "name": "サイド",
+          "desc": "ポテト・ナゲット・チーズスティック"
+        }
+      },
       "items": [
+        {
+          "id": "snow_cheese_potato",
+          "title": "스노우치즈 양념감자",
+          "emoji": "🧀",
+          "body": "롯데리아 디저트·사이드 메뉴.",
+          "price": 2900,
+          "tags": [
+            "인기"
+          ],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Snow Cheese Seasoned Fries",
+              "body": "Lotteria side menu.",
+              "tags": [
+                "Popular"
+              ],
+              "subtitle": "₩2,900"
+            },
+            "ja": {
+              "title": "スノーチーズ味付けポテト",
+              "body": "ロッテリアのサイドメニュー。",
+              "tags": [
+                "人気"
+              ],
+              "subtitle": "2,900ウォン"
+            }
+          },
+          "subtitle": "2,900원",
+          "delivery_price": 3800
+        },
+        {
+          "id": "spicy_donkatsu_dijinda",
+          "title": "디지게 매운 돈까스(디진다맛)",
+          "emoji": "🌶️",
+          "subtitle": "3,500원",
+          "body": "롯데리아 디저트·사이드 메뉴.",
+          "price": 3500,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Super Spicy Pork Cutlet (Dijinda)",
+              "body": "Lotteria side menu.",
+              "tags": [],
+              "subtitle": "₩3,500"
+            },
+            "ja": {
+              "title": "激辛トンカツ（ディジンダ味）",
+              "body": "ロッテリアのサイドメニュー。",
+              "tags": [],
+              "subtitle": "3,500ウォン"
+            }
+          }
+        },
+        {
+          "id": "spicy_donkatsu_seasoned",
+          "title": "디지게 매운 돈까스(양념맛)",
+          "emoji": "🌶️",
+          "subtitle": "3,500원",
+          "body": "롯데리아 디저트·사이드 메뉴.",
+          "price": 3500,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Super Spicy Pork Cutlet (Seasoned)",
+              "body": "Lotteria side menu.",
+              "tags": [],
+              "subtitle": "₩3,500"
+            },
+            "ja": {
+              "title": "激辛トンカツ（ヤンニョム味）",
+              "body": "ロッテリアのサイドメニュー。",
+              "tags": [],
+              "subtitle": "3,500ウォン"
+            }
+          },
+          "delivery_price": 4400
+        },
+        {
+          "id": "seasoned_nugget",
+          "title": "양념너겟",
+          "emoji": "🍗",
+          "subtitle": "3,500원",
+          "body": "롯데리아 디저트·사이드 메뉴.",
+          "price": 3500,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Seasoned Nuggets",
+              "body": "Lotteria side menu.",
+              "tags": [],
+              "subtitle": "₩3,500"
+            },
+            "ja": {
+              "title": "ヤンニョムナゲット",
+              "body": "ロッテリアのサイドメニュー。",
+              "tags": [],
+              "subtitle": "3,500ウォン"
+            }
+          },
+          "delivery_price": 4400
+        },
+        {
+          "id": "chicken_nugget",
+          "title": "치킨너겟",
+          "emoji": "🍗",
+          "subtitle": "3,300원",
+          "body": "롯데리아 디저트·사이드 메뉴.",
+          "price": 3300,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Chicken Nuggets",
+              "body": "Lotteria side menu.",
+              "tags": [],
+              "subtitle": "₩3,300"
+            },
+            "ja": {
+              "title": "チキンナゲット",
+              "body": "ロッテリアのサイドメニュー。",
+              "tags": [],
+              "subtitle": "3,300ウォン"
+            }
+          },
+          "delivery_price": 4200
+        },
         {
           "id": "potato",
           "title": "포테이토",
           "emoji": "🍟",
-          "subtitle": "2,000원 (예시 가격)",
-          "body": "바삭한 감자튀김. (예시)",
-          "price": 2000,
+          "subtitle": "2,100원",
+          "body": "바삭한 감자튀김.",
+          "price": 2100,
           "tags": [
             "감자"
           ],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
           "i18n": {
             "en": {
               "title": "French Fries",
-              "subtitle": "₩2,000 (sample price)",
-              "body": "Crispy fried potatoes. (sample)",
+              "subtitle": "₩2,100",
+              "body": "Crispy fried potatoes.",
               "tags": [
                 "Potato"
               ]
             },
             "ja": {
               "title": "ポテト",
-              "subtitle": "2,000ウォン（参考価格）",
-              "body": "カリッと揚げたポテト。（例）",
+              "subtitle": "2,100ウォン",
+              "body": "カリッと揚げたポテト。",
               "tags": [
                 "ポテト"
               ]
             }
-          }
+          },
+          "delivery_price": 3000
+        },
+        {
+          "id": "potato_l",
+          "title": "포테이토(L)",
+          "emoji": "🍟",
+          "subtitle": "2,600원",
+          "body": "롯데리아 디저트·사이드 메뉴.",
+          "price": 2600,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "French Fries (L)",
+              "body": "Lotteria side menu.",
+              "tags": [],
+              "subtitle": "₩2,600"
+            },
+            "ja": {
+              "title": "ポテト（L）",
+              "body": "ロッテリアのサイドメニュー。",
+              "tags": [],
+              "subtitle": "2,600ウォン"
+            }
+          },
+          "delivery_price": 3500
         },
         {
           "id": "seasoned_potato",
           "title": "양념감자",
           "emoji": "🧂",
-          "subtitle": "2,500원 (예시 가격)",
-          "body": "시즈닝 가루를 뿌려 흔들어 먹는 감자. (예시)",
-          "price": 2500,
+          "subtitle": "2,700원",
+          "body": "시즈닝 가루를 뿌려 흔들어 먹는 감자.",
+          "price": 2700,
           "tags": [
             "감자"
           ],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
           "i18n": {
             "en": {
               "title": "Seasoned Fries",
-              "subtitle": "₩2,500 (sample price)",
-              "body": "Shake the fries with seasoning powder. (sample)",
+              "subtitle": "₩2,700",
+              "body": "Shake the fries with seasoning powder.",
               "tags": [
                 "Potato"
               ]
             },
             "ja": {
               "title": "シーズニングポテト",
-              "subtitle": "2,500ウォン（参考価格）",
-              "body": "シーズニングをかけて振って食べるポテト。（例）",
+              "subtitle": "2,700ウォン",
+              "body": "シーズニングをかけて振って食べるポテト。",
               "tags": [
                 "ポテト"
               ]
             }
-          }
+          },
+          "delivery_price": 3600
         },
         {
           "id": "cheese_stick",
           "title": "치즈스틱",
           "emoji": "🧀",
-          "subtitle": "2,200원 (예시 가격)",
-          "body": "속이 늘어나는 치즈 스틱 튀김. (예시)",
-          "price": 2200,
+          "subtitle": "2,900원",
+          "body": "속이 늘어나는 치즈 스틱 튀김.",
+          "price": 2900,
           "tags": [
             "치즈"
           ],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
           "i18n": {
             "en": {
               "title": "Cheese Sticks",
-              "subtitle": "₩2,200 (sample price)",
-              "body": "Fried sticks with stretchy cheese inside. (sample)",
+              "subtitle": "₩2,900",
+              "body": "Fried sticks with stretchy cheese inside.",
               "tags": [
                 "Cheese"
               ]
             },
             "ja": {
               "title": "チーズスティック",
-              "subtitle": "2,200ウォン（参考価格）",
-              "body": "中のチーズがのびる揚げスティック。（例）",
+              "subtitle": "2,900ウォン",
+              "body": "中のチーズがのびる揚げスティック。",
               "tags": [
                 "チーズ"
               ]
+            }
+          },
+          "delivery_price": 3800
+        },
+        {
+          "id": "long_cheese_stick",
+          "title": "롱치즈스틱",
+          "emoji": "🧀",
+          "subtitle": "2,500원",
+          "body": "롯데리아 디저트·사이드 메뉴.",
+          "price": 2500,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Long Cheese Stick",
+              "body": "Lotteria side menu.",
+              "tags": [],
+              "subtitle": "₩2,500"
+            },
+            "ja": {
+              "title": "ロングチーズスティック",
+              "body": "ロッテリアのサイドメニュー。",
+              "tags": [],
+              "subtitle": "2,500ウォン"
+            }
+          },
+          "delivery_price": 3400
+        },
+        {
+          "id": "squid_ring",
+          "title": "통오징어링",
+          "emoji": "🦑",
+          "subtitle": "2,900원",
+          "body": "롯데리아 디저트·사이드 메뉴.",
+          "price": 2900,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Whole Squid Rings",
+              "body": "Lotteria side menu.",
+              "tags": [],
+              "subtitle": "₩2,900"
+            },
+            "ja": {
+              "title": "イカリング",
+              "body": "ロッテリアのサイドメニュー。",
+              "tags": [],
+              "subtitle": "2,900ウォン"
+            }
+          },
+          "delivery_price": 3800
+        },
+        {
+          "id": "gpie_habanero",
+          "title": "지파이 하바네로(L)",
+          "emoji": "🌶️",
+          "subtitle": "5,800원",
+          "body": "롯데리아 디저트·사이드 메뉴.",
+          "price": 5800,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "G-Pie Habanero (L)",
+              "body": "Lotteria side menu.",
+              "tags": [],
+              "subtitle": "₩5,800"
+            },
+            "ja": {
+              "title": "ジーパイ ハバネロ（L）",
+              "body": "ロッテリアのサイドメニュー。",
+              "tags": [],
+              "subtitle": "5,800ウォン"
+            }
+          }
+        },
+        {
+          "id": "gpie_savory",
+          "title": "지파이 고소한맛(S)",
+          "emoji": "🍗",
+          "subtitle": "4,700원",
+          "body": "롯데리아 디저트·사이드 메뉴.",
+          "price": 4700,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "G-Pie Savory (S)",
+              "body": "Lotteria side menu.",
+              "tags": [],
+              "subtitle": "₩4,700"
+            },
+            "ja": {
+              "title": "ジーパイ 香ばし味（S）",
+              "body": "ロッテリアのサイドメニュー。",
+              "tags": [],
+              "subtitle": "4,700ウォン"
+            }
+          },
+          "delivery_price": 5600
+        },
+        {
+          "id": "coleslaw",
+          "title": "코울슬로",
+          "emoji": "🥗",
+          "subtitle": "2,000원",
+          "body": "롯데리아 디저트·사이드 메뉴.",
+          "price": 2000,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Coleslaw",
+              "body": "Lotteria side menu.",
+              "tags": [],
+              "subtitle": "₩2,000"
+            },
+            "ja": {
+              "title": "コールスロー",
+              "body": "ロッテリアのサイドメニュー。",
+              "tags": [],
+              "subtitle": "2,000ウォン"
+            }
+          },
+          "delivery_price": 2900
+        },
+        {
+          "id": "sauce_yangnyeom",
+          "title": "양념치킨소스",
+          "emoji": "🥫",
+          "body": "소스·시즈닝 추가.",
+          "price": 500,
+          "tags": [],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Yangnyeom Chicken Sauce",
+              "body": "Extra sauce / seasoning.",
+              "tags": [],
+              "subtitle": "₩500"
+            },
+            "ja": {
+              "title": "ヤンニョムチキンソース",
+              "body": "ソース・シーズニング追加。",
+              "tags": [],
+              "subtitle": "500ウォン"
+            }
+          },
+          "subtitle": "500원"
+        },
+        {
+          "id": "sauce_soy_honey",
+          "title": "소이허니소스",
+          "emoji": "🍯",
+          "body": "소스·시즈닝 추가.",
+          "price": 500,
+          "tags": [],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Soy Honey Sauce",
+              "body": "Extra sauce / seasoning.",
+              "tags": [],
+              "subtitle": "₩500"
+            },
+            "ja": {
+              "title": "ソイハニーソース",
+              "body": "ソース・シーズニング追加。",
+              "tags": [],
+              "subtitle": "500ウォン"
+            }
+          },
+          "subtitle": "500원"
+        },
+        {
+          "id": "sauce_honey_mustard",
+          "title": "허니머스타드",
+          "emoji": "🍯",
+          "body": "소스·시즈닝 추가.",
+          "price": 100,
+          "tags": [],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Honey Mustard",
+              "body": "Extra sauce / seasoning.",
+              "tags": [],
+              "subtitle": "₩100"
+            },
+            "ja": {
+              "title": "ハニーマスタード",
+              "body": "ソース・シーズニング追加。",
+              "tags": [],
+              "subtitle": "100ウォン"
+            }
+          },
+          "subtitle": "100원"
+        },
+        {
+          "id": "sauce_sweet_sour",
+          "title": "스위트앤샤워",
+          "emoji": "🥫",
+          "body": "소스·시즈닝 추가.",
+          "price": 100,
+          "tags": [],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Sweet & Sour",
+              "body": "Extra sauce / seasoning.",
+              "tags": [],
+              "subtitle": "₩100"
+            },
+            "ja": {
+              "title": "スイートアンドサワー",
+              "body": "ソース・シーズニング追加。",
+              "tags": [],
+              "subtitle": "100ウォン"
+            }
+          },
+          "subtitle": "100원"
+        },
+        {
+          "id": "seasoning_onion",
+          "title": "어니언시즈닝",
+          "emoji": "🧂",
+          "body": "소스·시즈닝 추가.",
+          "price": 200,
+          "tags": [],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Onion Seasoning",
+              "body": "Extra sauce / seasoning.",
+              "tags": [],
+              "subtitle": "₩200"
+            },
+            "ja": {
+              "title": "オニオンシーズニング",
+              "body": "ソース・シーズニング追加。",
+              "tags": [],
+              "subtitle": "200ウォン"
+            }
+          },
+          "subtitle": "200원"
+        },
+        {
+          "id": "seasoning_cheese",
+          "title": "치즈시즈닝",
+          "emoji": "🧂",
+          "body": "소스·시즈닝 추가.",
+          "price": 200,
+          "tags": [],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Cheese Seasoning",
+              "body": "Extra sauce / seasoning.",
+              "tags": [],
+              "subtitle": "₩200"
+            },
+            "ja": {
+              "title": "チーズシーズニング",
+              "body": "ソース・シーズニング追加。",
+              "tags": [],
+              "subtitle": "200ウォン"
+            }
+          },
+          "subtitle": "200원"
+        },
+        {
+          "id": "seasoning_chili",
+          "title": "칠리시즈닝",
+          "emoji": "🧂",
+          "body": "소스·시즈닝 추가.",
+          "price": 200,
+          "tags": [],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Chili Seasoning",
+              "body": "Extra sauce / seasoning.",
+              "tags": [],
+              "subtitle": "₩200"
+            },
+            "ja": {
+              "title": "チリシーズニング",
+              "body": "ソース・シーズニング追加。",
+              "tags": [],
+              "subtitle": "200ウォン"
+            }
+          },
+          "subtitle": "200원"
+        },
+        {
+          "id": "sauce_jambalaya",
+          "title": "잠발라야소스",
+          "emoji": "🥫",
+          "body": "소스·시즈닝 추가.",
+          "price": 300,
+          "tags": [],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Jambalaya Sauce",
+              "body": "Extra sauce / seasoning.",
+              "tags": [],
+              "subtitle": "₩300"
+            },
+            "ja": {
+              "title": "ジャンバラヤソース",
+              "body": "ソース・シーズニング追加。",
+              "tags": [],
+              "subtitle": "300ウォン"
+            }
+          },
+          "subtitle": "300원"
+        }
+      ]
+    },
+    {
+      "id": "chicken",
+      "icon": "🍗",
+      "name": "치킨",
+      "desc": "윙 · 순살 · 다리",
+      "i18n": {
+        "en": {
+          "name": "Chicken",
+          "desc": "Wings · Boneless · Drumsticks"
+        },
+        "ja": {
+          "name": "チキン",
+          "desc": "ウィング・骨なし・レッグ"
+        }
+      },
+      "items": [
+        {
+          "id": "fire_wing",
+          "title": "화이어윙 2조각",
+          "emoji": "🔥",
+          "subtitle": "3,400원",
+          "body": "롯데리아 치킨 메뉴.",
+          "price": 3400,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Fire Wings (2 pcs)",
+              "body": "Lotteria chicken menu.",
+              "tags": [],
+              "subtitle": "₩3,400"
+            },
+            "ja": {
+              "title": "ファイアウィング（2ピース）",
+              "body": "ロッテリアのチキンメニュー。",
+              "tags": [],
+              "subtitle": "3,400ウォン"
+            }
+          },
+          "delivery_price": 4300
+        },
+        {
+          "id": "fire_wing_4",
+          "title": "화이어윙 4조각",
+          "emoji": "🔥",
+          "subtitle": "5,700원",
+          "body": "롯데리아 치킨 메뉴.",
+          "price": 5700,
+          "tags": [],
+          "source": "롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Fire Wings (4 pcs)",
+              "body": "Lotteria chicken menu.",
+              "tags": [],
+              "subtitle": "₩5,700"
+            },
+            "ja": {
+              "title": "ファイアウィング（4ピース）",
+              "body": "ロッテリアのチキンメニュー。",
+              "tags": [],
+              "subtitle": "5,700ウォン"
+            }
+          },
+          "delivery_price": 6600
+        },
+        {
+          "id": "chicken_fillet",
+          "title": "치킨휠레 2조각",
+          "emoji": "🍗",
+          "subtitle": "3,300원",
+          "body": "롯데리아 치킨 메뉴.",
+          "price": 3300,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Chicken Fillet (2 pcs)",
+              "body": "Lotteria chicken menu.",
+              "tags": [],
+              "subtitle": "₩3,300"
+            },
+            "ja": {
+              "title": "チキンフィレ（2ピース）",
+              "body": "ロッテリアのチキンメニュー。",
+              "tags": [],
+              "subtitle": "3,300ウォン"
+            }
+          },
+          "delivery_price": 4200
+        },
+        {
+          "id": "chicken_fillet_4",
+          "title": "치킨휠레 4조각",
+          "emoji": "🍗",
+          "subtitle": "5,500원",
+          "body": "롯데리아 치킨 메뉴.",
+          "price": 5500,
+          "tags": [],
+          "source": "롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Chicken Fillet (4 pcs)",
+              "body": "Lotteria chicken menu.",
+              "tags": [],
+              "subtitle": "₩5,500"
+            },
+            "ja": {
+              "title": "チキンフィレ（4ピース）",
+              "body": "ロッテリアのチキンメニュー。",
+              "tags": [],
+              "subtitle": "5,500ウォン"
+            }
+          },
+          "delivery_price": 6400
+        },
+        {
+          "id": "chicken_leg_1",
+          "title": "치킨다리 1조각",
+          "emoji": "🍗",
+          "subtitle": "3,100원",
+          "body": "롯데리아 치킨 메뉴.",
+          "price": 3100,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Chicken Drumstick (1 pc)",
+              "body": "Lotteria chicken menu.",
+              "tags": [],
+              "subtitle": "₩3,100"
+            },
+            "ja": {
+              "title": "チキンレッグ（1ピース）",
+              "body": "ロッテリアのチキンメニュー。",
+              "tags": [],
+              "subtitle": "3,100ウォン"
+            }
+          },
+          "delivery_price": 4000
+        },
+        {
+          "id": "boneless_r",
+          "title": "후라이드 순살치킨 (R)",
+          "emoji": "🍗",
+          "subtitle": "11,300원",
+          "body": "롯데리아 치킨 메뉴.",
+          "price": 11300,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Boneless Fried Chicken (R)",
+              "body": "Lotteria chicken menu.",
+              "tags": [],
+              "subtitle": "₩11,300"
+            },
+            "ja": {
+              "title": "骨なしフライドチキン（R）",
+              "body": "ロッテリアのチキンメニュー。",
+              "tags": [],
+              "subtitle": "11,300ウォン"
+            }
+          }
+        },
+        {
+          "id": "boneless_n_r",
+          "title": "후라이드순살치킨N (R)",
+          "emoji": "🍗",
+          "subtitle": "11,300원",
+          "body": "롯데리아 치킨 메뉴.",
+          "price": 11300,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Boneless Fried Chicken N (R)",
+              "body": "Lotteria chicken menu.",
+              "tags": [],
+              "subtitle": "₩11,300"
+            },
+            "ja": {
+              "title": "骨なしフライドチキンN（R）",
+              "body": "ロッテリアのチキンメニュー。",
+              "tags": [],
+              "subtitle": "11,300ウォン"
+            }
+          },
+          "delivery_price": 12700
+        },
+        {
+          "id": "boneless_l",
+          "title": "후라이드 순살치킨 (L)",
+          "emoji": "🍗",
+          "subtitle": "18,600원",
+          "body": "롯데리아 치킨 메뉴.",
+          "price": 18600,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Boneless Fried Chicken (L)",
+              "body": "Lotteria chicken menu.",
+              "tags": [],
+              "subtitle": "₩18,600"
+            },
+            "ja": {
+              "title": "骨なしフライドチキン（L）",
+              "body": "ロッテリアのチキンメニュー。",
+              "tags": [],
+              "subtitle": "18,600ウォン"
+            }
+          }
+        },
+        {
+          "id": "boneless_n_l",
+          "title": "후라이드순살치킨N (L)",
+          "emoji": "🍗",
+          "subtitle": "18,600원",
+          "body": "롯데리아 치킨 메뉴.",
+          "price": 18600,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Boneless Fried Chicken N (L)",
+              "body": "Lotteria chicken menu.",
+              "tags": [],
+              "subtitle": "₩18,600"
+            },
+            "ja": {
+              "title": "骨なしフライドチキンN（L）",
+              "body": "ロッテリアのチキンメニュー。",
+              "tags": [],
+              "subtitle": "18,600ウォン"
+            }
+          },
+          "delivery_price": 20000
+        },
+        {
+          "id": "chicken_leg_half_pack",
+          "title": "치킨다리 하프팩(4조각)",
+          "emoji": "🍗",
+          "subtitle": "11,100원",
+          "body": "롯데리아 치킨 메뉴.",
+          "price": 11100,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Chicken Drumstick Half Pack (4 pcs)",
+              "body": "Lotteria chicken menu.",
+              "tags": [],
+              "subtitle": "₩11,100"
+            },
+            "ja": {
+              "title": "チキンレッグ ハーフパック（4ピース）",
+              "body": "ロッテリアのチキンメニュー。",
+              "tags": [],
+              "subtitle": "11,100ウォン"
+            }
+          },
+          "delivery_price": 12500
+        }
+      ]
+    },
+    {
+      "id": "drink",
+      "icon": "🥤",
+      "name": "음료",
+      "desc": "탄산 · 커피 · 주스",
+      "i18n": {
+        "en": {
+          "name": "Drinks",
+          "desc": "Soda · Coffee · Juice"
+        },
+        "ja": {
+          "name": "ドリンク",
+          "desc": "炭酸・コーヒー・ジュース"
+        }
+      },
+      "items": [
+        {
+          "id": "coke",
+          "title": "콜라",
+          "emoji": "🥤",
+          "subtitle": "2,100원",
+          "body": "탄산음료",
+          "price": 2100,
+          "tags": [
+            "탄산"
+          ],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Cola",
+              "subtitle": "₩2,100",
+              "body": "Soft drink",
+              "tags": [
+                "Soda"
+              ]
+            },
+            "ja": {
+              "title": "コーラ",
+              "subtitle": "2,100ウォン",
+              "body": "炭酸飲料",
+              "tags": [
+                "炭酸"
+              ]
+            }
+          },
+          "delivery_price": 2900
+        },
+        {
+          "id": "coke_l",
+          "title": "콜라(L)",
+          "emoji": "🥤",
+          "subtitle": "2,300원",
+          "body": "롯데리아 음료.",
+          "price": 2300,
+          "tags": [],
+          "source": "롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Cola (L)",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,300"
+            },
+            "ja": {
+              "title": "コーラ（L）",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,300ウォン"
+            }
+          },
+          "delivery_price": 3100
+        },
+        {
+          "id": "cider",
+          "title": "사이다",
+          "emoji": "🥤",
+          "subtitle": "2,100원",
+          "body": "탄산음료",
+          "price": 2100,
+          "tags": [
+            "탄산"
+          ],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Lemon-Lime Soda",
+              "subtitle": "₩2,100",
+              "body": "Soft drink",
+              "tags": [
+                "Soda"
+              ]
+            },
+            "ja": {
+              "title": "サイダー",
+              "subtitle": "2,100ウォン",
+              "body": "炭酸飲料",
+              "tags": [
+                "炭酸"
+              ]
+            }
+          },
+          "delivery_price": 2900
+        },
+        {
+          "id": "cider_l",
+          "title": "사이다(L)",
+          "emoji": "🥤",
+          "subtitle": "2,300원",
+          "body": "롯데리아 음료.",
+          "price": 2300,
+          "tags": [],
+          "source": "롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Cider (L)",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,300"
+            },
+            "ja": {
+              "title": "サイダー（L）",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,300ウォン"
+            }
+          },
+          "delivery_price": 3100
+        },
+        {
+          "id": "zero_coke",
+          "title": "제로슈거콜라",
+          "emoji": "🥤",
+          "subtitle": "2,100원",
+          "body": "롯데리아 음료.",
+          "price": 2100,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Zero Sugar Cola",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,100"
+            },
+            "ja": {
+              "title": "ゼロシュガーコーラ",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,100ウォン"
+            }
+          },
+          "delivery_price": 2900
+        },
+        {
+          "id": "zero_coke_l",
+          "title": "제로슈거콜라(L)",
+          "emoji": "🥤",
+          "body": "롯데리아 음료.",
+          "price": 2300,
+          "tags": [],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Zero Sugar Cola (L)",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,300"
+            },
+            "ja": {
+              "title": "ゼロシュガーコーラ（L）",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,300ウォン"
+            }
+          },
+          "subtitle": "2,300원",
+          "delivery_price": 3100
+        },
+        {
+          "id": "zero_cider",
+          "title": "제로사이다(R)",
+          "emoji": "🥤",
+          "subtitle": "2,100원",
+          "body": "롯데리아 음료.",
+          "price": 2100,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Zero Cider (R)",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,100"
+            },
+            "ja": {
+              "title": "ゼロサイダー（R）",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,100ウォン"
+            }
+          },
+          "delivery_price": 2900
+        },
+        {
+          "id": "zero_cider_l",
+          "title": "제로사이다(L)",
+          "emoji": "🥤",
+          "body": "롯데리아 음료.",
+          "price": 2300,
+          "tags": [],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Zero Cider (L)",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,300"
+            },
+            "ja": {
+              "title": "ゼロサイダー（L）",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,300ウォン"
+            }
+          },
+          "subtitle": "2,300원",
+          "delivery_price": 3100
+        },
+        {
+          "id": "matcha_latte",
+          "title": "말차라떼",
+          "emoji": "🍵",
+          "subtitle": "3,600원",
+          "body": "롯데리아 음료.",
+          "price": 3600,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Matcha Latte",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩3,600"
+            },
+            "ja": {
+              "title": "抹茶ラテ",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "3,600ウォン"
+            }
+          },
+          "delivery_price": 4400
+        },
+        {
+          "id": "iced_tea",
+          "title": "아이스티",
+          "emoji": "🧊",
+          "subtitle": "2,500원",
+          "body": "롯데리아 음료.",
+          "price": 2500,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Iced Tea",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,500"
+            },
+            "ja": {
+              "title": "アイスティー",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,500ウォン"
+            }
+          },
+          "delivery_price": 3300
+        },
+        {
+          "id": "iced_tea_l",
+          "title": "아이스티(L)",
+          "emoji": "🧊",
+          "subtitle": "2,800원",
+          "body": "롯데리아 음료.",
+          "price": 2800,
+          "tags": [],
+          "source": "롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Iced Tea (L)",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,800"
+            },
+            "ja": {
+              "title": "アイスティー（L）",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,800ウォン"
+            }
+          },
+          "delivery_price": 3600
+        },
+        {
+          "id": "lemonade",
+          "title": "레몬에이드",
+          "emoji": "🍋",
+          "subtitle": "2,900원",
+          "body": "롯데리아 음료.",
+          "price": 2900,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Lemonade",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,900"
+            },
+            "ja": {
+              "title": "レモネード",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,900ウォン"
+            }
+          },
+          "delivery_price": 3700
+        },
+        {
+          "id": "lemonade_l",
+          "title": "레몬에이드(L)",
+          "emoji": "🍋",
+          "subtitle": "3,200원",
+          "body": "롯데리아 음료.",
+          "price": 3200,
+          "tags": [],
+          "source": "롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Lemonade (L)",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩3,200"
+            },
+            "ja": {
+              "title": "レモネード（L）",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "3,200ウォン"
+            }
+          },
+          "delivery_price": 4000
+        },
+        {
+          "id": "americano",
+          "title": "아메리카노",
+          "emoji": "☕",
+          "subtitle": "2,600원",
+          "body": "따뜻한 커피",
+          "price": 2600,
+          "tags": [
+            "커피"
+          ],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Americano",
+              "subtitle": "₩2,600",
+              "body": "Hot coffee",
+              "tags": [
+                "Coffee"
+              ]
+            },
+            "ja": {
+              "title": "アメリカーノ",
+              "subtitle": "2,600ウォン",
+              "body": "ホットコーヒー",
+              "tags": [
+                "コーヒー"
+              ]
+            }
+          },
+          "delivery_price": 3400
+        },
+        {
+          "id": "iced_americano",
+          "title": "아이스 아메리카노",
+          "emoji": "🧊",
+          "subtitle": "2,600원",
+          "body": "롯데리아 음료.",
+          "price": 2600,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Iced Americano",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,600"
+            },
+            "ja": {
+              "title": "アイスアメリカーノ",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,600ウォン"
+            }
+          },
+          "delivery_price": 3400
+        },
+        {
+          "id": "iced_americano_l",
+          "title": "아이스 아메리카노(L)",
+          "emoji": "🧊",
+          "subtitle": "3,100원",
+          "body": "롯데리아 음료.",
+          "price": 3100,
+          "tags": [],
+          "source": "롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Iced Americano (L)",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩3,100"
+            },
+            "ja": {
+              "title": "アイスアメリカーノ（L）",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "3,100ウォン"
+            }
+          },
+          "delivery_price": 3900
+        },
+        {
+          "id": "cafe_latte",
+          "title": "카페라떼(살균우유)",
+          "emoji": "☕",
+          "subtitle": "3,400원",
+          "body": "롯데리아 음료.",
+          "price": 3400,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Caffè Latte",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩3,400"
+            },
+            "ja": {
+              "title": "カフェラテ",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "3,400ウォン"
+            }
+          },
+          "delivery_price": 4200
+        },
+        {
+          "id": "iced_cafe_latte",
+          "title": "아이스카페라떼(살균우유)",
+          "emoji": "🧊",
+          "subtitle": "3,400원",
+          "body": "롯데리아 음료.",
+          "price": 3400,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Iced Caffè Latte",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩3,400"
+            },
+            "ja": {
+              "title": "アイスカフェラテ",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "3,400ウォン"
+            }
+          },
+          "delivery_price": 4200
+        },
+        {
+          "id": "orange_juice",
+          "title": "오렌지주스(PET)",
+          "emoji": "🍊",
+          "subtitle": "2,600원",
+          "body": "롯데리아 음료.",
+          "price": 2600,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Orange Juice (bottle)",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,600"
+            },
+            "ja": {
+              "title": "オレンジジュース（ペットボトル）",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,600ウォン"
+            }
+          },
+          "delivery_price": 3400
+        },
+        {
+          "id": "hot_choco",
+          "title": "핫초코",
+          "emoji": "🍫",
+          "subtitle": "2,500원",
+          "body": "롯데리아 음료.",
+          "price": 2500,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Hot Chocolate",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,500"
+            },
+            "ja": {
+              "title": "ホットチョコ",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,500ウォン"
+            }
+          }
+        },
+        {
+          "id": "chamomile_tea",
+          "title": "캐모마일 티",
+          "emoji": "🍵",
+          "subtitle": "2,200원",
+          "body": "롯데리아 음료.",
+          "price": 2200,
+          "tags": [],
+          "source": "롯데리아 매장 메뉴판 (2026.09~, 사용자 제공 사진)",
+          "i18n": {
+            "en": {
+              "title": "Chamomile Tea",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,200"
+            },
+            "ja": {
+              "title": "カモミールティー",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,200ウォン"
+            }
+          }
+        },
+        {
+          "id": "soda_hwal",
+          "title": "소다활",
+          "emoji": "🫧",
+          "body": "롯데리아 음료.",
+          "price": 2500,
+          "tags": [],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Soda Hwal",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩2,500"
+            },
+            "ja": {
+              "title": "ソーダファル",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "2,500ウォン"
+            }
+          },
+          "subtitle": "2,500원"
+        },
+        {
+          "id": "icis_eco",
+          "title": "아이시스ECO",
+          "emoji": "💧",
+          "body": "롯데리아 음료.",
+          "price": 1000,
+          "tags": [],
+          "source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "ICIS ECO (water)",
+              "body": "Lotteria drink.",
+              "tags": [],
+              "subtitle": "₩1,000"
+            },
+            "ja": {
+              "title": "アイシスECO（水）",
+              "body": "ロッテリアのドリンク。",
+              "tags": [],
+              "subtitle": "1,000ウォン"
+            }
+          },
+          "subtitle": "1,000원"
+        }
+      ]
+    },
+    {
+      "id": "iceshot",
+      "icon": "🍦",
+      "name": "아이스샷",
+      "desc": "빙수 · 토네이도 · 선데",
+      "i18n": {
+        "en": {
+          "name": "Ice & Dessert",
+          "desc": "Bingsu · Tornado · Sundae"
+        },
+        "ja": {
+          "name": "アイス",
+          "desc": "ピンス・トルネード・サンデー"
+        }
+      },
+      "items": [
+        {
+          "id": "red_bean_bingsu_bag",
+          "title": "팥빙수(보냉백 포함)",
+          "emoji": "🍧",
+          "subtitle": "6,600원",
+          "body": "롯데리아 아이스·디저트 메뉴.",
+          "price": 6600,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Red Bean Bingsu (with cooler bag)",
+              "body": "Lotteria ice & dessert menu.",
+              "tags": [],
+              "subtitle": "₩6,600"
+            },
+            "ja": {
+              "title": "あずきピンス（保冷バッグ付き）",
+              "body": "ロッテリアのアイス・デザート。",
+              "tags": [],
+              "subtitle": "6,600ウォン"
+            }
+          }
+        },
+        {
+          "id": "red_bean_bingsu",
+          "title": "팥빙수",
+          "emoji": "🍧",
+          "subtitle": "6,100원",
+          "body": "롯데리아 아이스·디저트 메뉴.",
+          "price": 6100,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Red Bean Bingsu",
+              "body": "Lotteria ice & dessert menu.",
+              "tags": [],
+              "subtitle": "₩6,100"
+            },
+            "ja": {
+              "title": "あずきピンス",
+              "body": "ロッテリアのアイス・デザート。",
+              "tags": [],
+              "subtitle": "6,100ウォン"
+            }
+          }
+        },
+        {
+          "id": "matcha_bingsu_bag",
+          "title": "말차빙수(보냉백 포함)",
+          "emoji": "🍧",
+          "subtitle": "6,600원",
+          "body": "롯데리아 아이스·디저트 메뉴.",
+          "price": 6600,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Matcha Bingsu (with cooler bag)",
+              "body": "Lotteria ice & dessert menu.",
+              "tags": [],
+              "subtitle": "₩6,600"
+            },
+            "ja": {
+              "title": "抹茶ピンス（保冷バッグ付き）",
+              "body": "ロッテリアのアイス・デザート。",
+              "tags": [],
+              "subtitle": "6,600ウォン"
+            }
+          }
+        },
+        {
+          "id": "matcha_bingsu",
+          "title": "말차빙수",
+          "emoji": "🍧",
+          "subtitle": "6,100원",
+          "body": "롯데리아 아이스·디저트 메뉴.",
+          "price": 6100,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Matcha Bingsu",
+              "body": "Lotteria ice & dessert menu.",
+              "tags": [],
+              "subtitle": "₩6,100"
+            },
+            "ja": {
+              "title": "抹茶ピンス",
+              "body": "ロッテリアのアイス・デザート。",
+              "tags": [],
+              "subtitle": "6,100ウォン"
+            }
+          }
+        },
+        {
+          "id": "tornado_matcha_cookie",
+          "title": "토네이도 말차쿠키",
+          "emoji": "🍦",
+          "subtitle": "3,500원",
+          "body": "롯데리아 아이스·디저트 메뉴.",
+          "price": 3500,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Tornado Matcha Cookie",
+              "body": "Lotteria ice & dessert menu.",
+              "tags": [],
+              "subtitle": "₩3,500"
+            },
+            "ja": {
+              "title": "トルネード 抹茶クッキー",
+              "body": "ロッテリアのアイス・デザート。",
+              "tags": [],
+              "subtitle": "3,500ウォン"
+            }
+          },
+          "delivery_price": 4400
+        },
+        {
+          "id": "tornado_mango_jelly",
+          "title": "토네이도 망고젤리",
+          "emoji": "🥭",
+          "subtitle": "3,300원",
+          "body": "롯데리아 아이스·디저트 메뉴.",
+          "price": 3300,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Tornado Mango Jelly",
+              "body": "Lotteria ice & dessert menu.",
+              "tags": [],
+              "subtitle": "₩3,300"
+            },
+            "ja": {
+              "title": "トルネード マンゴーゼリー",
+              "body": "ロッテリアのアイス・デザート。",
+              "tags": [],
+              "subtitle": "3,300ウォン"
+            }
+          }
+        },
+        {
+          "id": "tornado_choco_cookie",
+          "title": "토네이도 초코쿠키",
+          "emoji": "🍪",
+          "subtitle": "3,300원",
+          "body": "롯데리아 아이스·디저트 메뉴.",
+          "price": 3300,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Tornado Choco Cookie",
+              "body": "Lotteria ice & dessert menu.",
+              "tags": [],
+              "subtitle": "₩3,300"
+            },
+            "ja": {
+              "title": "トルネード チョコクッキー",
+              "body": "ロッテリアのアイス・デザート。",
+              "tags": [],
+              "subtitle": "3,300ウォン"
+            }
+          },
+          "delivery_price": 4200
+        },
+        {
+          "id": "tornado_strawberry",
+          "title": "토네이도 스트로베리",
+          "emoji": "🍓",
+          "subtitle": "3,300원",
+          "body": "롯데리아 아이스·디저트 메뉴.",
+          "price": 3300,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Tornado Strawberry",
+              "body": "Lotteria ice & dessert menu.",
+              "tags": [],
+              "subtitle": "₩3,300"
+            },
+            "ja": {
+              "title": "トルネード ストロベリー",
+              "body": "ロッテリアのアイス・デザート。",
+              "tags": [],
+              "subtitle": "3,300ウォン"
+            }
+          },
+          "delivery_price": 4200
+        },
+        {
+          "id": "tornado_double_choco",
+          "title": "토네이도 더블초코",
+          "emoji": "🍫",
+          "subtitle": "3,300원",
+          "body": "롯데리아 아이스·디저트 메뉴.",
+          "price": 3300,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Tornado Double Choco",
+              "body": "Lotteria ice & dessert menu.",
+              "tags": [],
+              "subtitle": "₩3,300"
+            },
+            "ja": {
+              "title": "トルネード ダブルチョコ",
+              "body": "ロッテリアのアイス・デザート。",
+              "tags": [],
+              "subtitle": "3,300ウォン"
+            }
+          },
+          "delivery_price": 4200
+        },
+        {
+          "id": "sundae_plain",
+          "title": "선데아이스크림 플레인",
+          "emoji": "🍨",
+          "subtitle": "2,200원",
+          "body": "롯데리아 아이스·디저트 메뉴.",
+          "price": 2200,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Sundae Ice Cream Plain",
+              "body": "Lotteria ice & dessert menu.",
+              "tags": [],
+              "subtitle": "₩2,200"
+            },
+            "ja": {
+              "title": "サンデー プレーン",
+              "body": "ロッテリアのアイス・デザート。",
+              "tags": [],
+              "subtitle": "2,200ウォン"
+            }
+          }
+        },
+        {
+          "id": "sundae_strawberry",
+          "title": "선데아이스크림 스트로베리",
+          "emoji": "🍨",
+          "subtitle": "2,400원",
+          "body": "롯데리아 아이스·디저트 메뉴.",
+          "price": 2400,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Sundae Ice Cream Strawberry",
+              "body": "Lotteria ice & dessert menu.",
+              "tags": [],
+              "subtitle": "₩2,400"
+            },
+            "ja": {
+              "title": "サンデー ストロベリー",
+              "body": "ロッテリアのアイス・デザート。",
+              "tags": [],
+              "subtitle": "2,400ウォン"
+            }
+          }
+        },
+        {
+          "id": "sundae_hershey",
+          "title": "선데 허쉬초코",
+          "emoji": "🍨",
+          "subtitle": "2,400원",
+          "body": "롯데리아 아이스·디저트 메뉴.",
+          "price": 2400,
+          "tags": [],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
+          "i18n": {
+            "en": {
+              "title": "Sundae Hershey's Chocolate",
+              "body": "Lotteria ice & dessert menu.",
+              "tags": [],
+              "subtitle": "₩2,400"
+            },
+            "ja": {
+              "title": "サンデー ハーシーチョコ",
+              "body": "ロッテリアのアイス・デザート。",
+              "tags": [],
+              "subtitle": "2,400ウォン"
             }
           }
         },
@@ -314,153 +2870,49 @@
           "id": "soft_cone",
           "title": "소프트콘",
           "emoji": "🍦",
-          "subtitle": "1,100원 (예시 가격)",
-          "body": "바닐라 소프트 아이스크림. (예시)",
-          "price": 1100,
+          "subtitle": "1,400원",
+          "body": "바닐라 소프트 아이스크림.",
+          "price": 1400,
           "tags": [
             "디저트"
           ],
+          "source": "롯데잇츠 롯데리아 브랜드 페이지 lotteeatz.com/brand/ria (2026-12-11 확인)",
           "i18n": {
             "en": {
               "title": "Soft Cone",
-              "subtitle": "₩1,100 (sample price)",
-              "body": "Vanilla soft-serve ice cream. (sample)",
+              "subtitle": "₩1,400",
+              "body": "Vanilla soft-serve ice cream.",
               "tags": [
                 "Dessert"
               ]
             },
             "ja": {
               "title": "ソフトコーン",
-              "subtitle": "1,100ウォン（参考価格）",
-              "body": "バニラのソフトクリーム。（例）",
+              "subtitle": "1,400ウォン",
+              "body": "バニラのソフトクリーム。",
               "tags": [
                 "デザート"
               ]
             }
           }
         }
-      ],
-      "i18n": {
-        "en": {
-          "name": "Sides",
-          "desc": "Fries · Cheese sticks"
-        },
-        "ja": {
-          "name": "サイド",
-          "desc": "ポテト・チーズスティック"
-        }
-      }
-    },
-    {
-      "id": "drink",
-      "icon": "🥤",
-      "name": "음료",
-      "desc": "탄산 · 커피",
-      "items": [
-        {
-          "id": "coke",
-          "title": "콜라",
-          "emoji": "🥤",
-          "subtitle": "2,000원 (예시 가격)",
-          "body": "탄산음료 (예시)",
-          "price": 2000,
-          "tags": [
-            "탄산"
-          ],
-          "i18n": {
-            "en": {
-              "title": "Cola",
-              "subtitle": "₩2,000 (sample price)",
-              "body": "Soft drink (sample)",
-              "tags": [
-                "Soda"
-              ]
-            },
-            "ja": {
-              "title": "コーラ",
-              "subtitle": "2,000ウォン（参考価格）",
-              "body": "炭酸飲料（例）",
-              "tags": [
-                "炭酸"
-              ]
-            }
-          }
-        },
-        {
-          "id": "cider",
-          "title": "사이다",
-          "emoji": "🥤",
-          "subtitle": "2,000원 (예시 가격)",
-          "body": "탄산음료 (예시)",
-          "price": 2000,
-          "tags": [
-            "탄산"
-          ],
-          "i18n": {
-            "en": {
-              "title": "Lemon-Lime Soda",
-              "subtitle": "₩2,000 (sample price)",
-              "body": "Soft drink (sample)",
-              "tags": [
-                "Soda"
-              ]
-            },
-            "ja": {
-              "title": "サイダー",
-              "subtitle": "2,000ウォン（参考価格）",
-              "body": "炭酸飲料（例）",
-              "tags": [
-                "炭酸"
-              ]
-            }
-          }
-        },
-        {
-          "id": "americano",
-          "title": "아메리카노",
-          "emoji": "☕",
-          "subtitle": "2,500원 (예시 가격)",
-          "body": "따뜻한 커피 (예시)",
-          "price": 2500,
-          "tags": [
-            "커피"
-          ],
-          "i18n": {
-            "en": {
-              "title": "Americano",
-              "subtitle": "₩2,500 (sample price)",
-              "body": "Hot coffee (sample)",
-              "tags": [
-                "Coffee"
-              ]
-            },
-            "ja": {
-              "title": "アメリカーノ",
-              "subtitle": "2,500ウォン（参考価格）",
-              "body": "ホットコーヒー（例）",
-              "tags": [
-                "コーヒー"
-              ]
-            }
-          }
-        }
-      ],
-      "i18n": {
-        "en": {
-          "name": "Drinks",
-          "desc": "Soda · Coffee"
-        },
-        "ja": {
-          "name": "ドリンク",
-          "desc": "炭酸・コーヒー"
-        }
-      }
+      ]
     },
     {
       "id": "help",
       "icon": "🙋",
       "name": "도움말",
       "desc": "손동작 사용 방법",
+      "i18n": {
+        "en": {
+          "name": "Help",
+          "desc": "How to use hand gestures"
+        },
+        "ja": {
+          "name": "使い方",
+          "desc": "手のジェスチャーの使い方"
+        }
+      },
       "items": [
         {
           "title": "☝️ 가리키기",
@@ -554,29 +3006,314 @@
             }
           }
         }
-      ],
-      "i18n": {
-        "en": {
-          "name": "Help",
-          "desc": "How to use hand gestures"
-        },
-        "ja": {
-          "name": "使い方",
-          "desc": "手のジェスチャーの使い方"
-        }
-      }
+      ]
     }
   ],
   "i18n": {
     "en": {
       "title": "Touch-Free Lotteria Menu Order",
       "subtitle": "Order with hand gestures — no need to touch the screen · Class demo (not affiliated with Lotteria)",
-      "set_desc": "Set = burger + fries + cola"
+      "set_desc": "Set = burger + fries + drink"
     },
     "ja": {
       "title": "ロッテリア メニュー 非接触注文",
       "subtitle": "画面にさわらず、手のジェスチャーで注文できます · 授業用デモ（ロッテリアとは無関係）",
-      "set_desc": "セット = バーガー + ポテト + コーラ"
+      "set_desc": "セット = バーガー＋ポテト＋ドリンク"
     }
+  },
+  "options": {
+    "_source": "롯데잇츠 매장식사 주문 페이지 (롯데리아 전북도청점, 2026-12-11 확인) — 버거 세트 옵션 화면 (다른 버거도 같다고 가정)",
+    "bun": [
+      {
+        "id": "plain",
+        "extra": 0,
+        "name": "변경안함",
+        "i18n": {
+          "en": {
+            "name": "Regular bun"
+          },
+          "ja": {
+            "name": "変更なし"
+          }
+        }
+      },
+      {
+        "id": "butter",
+        "extra": 500,
+        "name": "버터번",
+        "i18n": {
+          "en": {
+            "name": "Butter bun"
+          },
+          "ja": {
+            "name": "バターバンズ"
+          }
+        }
+      }
+    ],
+    "set_dessert": [
+      {
+        "item": "potato",
+        "extra": 0
+      },
+      {
+        "item": "coleslaw",
+        "extra": 0
+      },
+      {
+        "item": "potato_l",
+        "extra": 500
+      },
+      {
+        "item": "long_cheese_stick",
+        "extra": 400
+      },
+      {
+        "item": "seasoned_potato",
+        "extra": 600
+      },
+      {
+        "item": "cheese_stick",
+        "extra": 800
+      },
+      {
+        "item": "snow_cheese_potato",
+        "extra": 800
+      },
+      {
+        "item": "squid_ring",
+        "extra": 800
+      },
+      {
+        "item": "chicken_nugget",
+        "extra": 1200
+      },
+      {
+        "item": "seasoned_nugget",
+        "extra": 1400
+      },
+      {
+        "item": "spicy_donkatsu_dijinda",
+        "extra": 1400
+      },
+      {
+        "item": "spicy_donkatsu_seasoned",
+        "extra": 1400
+      },
+      {
+        "item": "chicken_leg_1",
+        "extra": 1000
+      },
+      {
+        "item": "fire_wing",
+        "extra": 1300
+      },
+      {
+        "item": "chicken_fillet",
+        "extra": 1200
+      },
+      {
+        "item": "gpie_savory",
+        "extra": 2600
+      },
+      {
+        "item": "sundae_plain",
+        "extra": 100
+      },
+      {
+        "item": "sundae_hershey",
+        "extra": 300
+      },
+      {
+        "item": "sundae_strawberry",
+        "extra": 300
+      },
+      {
+        "item": "tornado_choco_cookie",
+        "extra": 1200
+      },
+      {
+        "item": "tornado_strawberry",
+        "extra": 1200
+      },
+      {
+        "item": "tornado_double_choco",
+        "extra": 1200
+      },
+      {
+        "item": "tornado_mango_jelly",
+        "extra": 1200
+      },
+      {
+        "item": "tornado_matcha_cookie",
+        "extra": 1400
+      }
+    ],
+    "set_drink": [
+      {
+        "item": "coke",
+        "extra": 0
+      },
+      {
+        "item": "cider",
+        "extra": 0
+      },
+      {
+        "item": "zero_coke",
+        "extra": 0
+      },
+      {
+        "item": "zero_cider",
+        "extra": 0
+      },
+      {
+        "item": "icis_eco",
+        "extra": 0
+      },
+      {
+        "item": "coke_l",
+        "extra": 200
+      },
+      {
+        "item": "cider_l",
+        "extra": 200
+      },
+      {
+        "item": "zero_coke_l",
+        "extra": 200
+      },
+      {
+        "item": "zero_cider_l",
+        "extra": 200
+      },
+      {
+        "item": "chamomile_tea",
+        "extra": 100
+      },
+      {
+        "item": "iced_tea",
+        "extra": 400
+      },
+      {
+        "item": "soda_hwal",
+        "extra": 400
+      },
+      {
+        "item": "hot_choco",
+        "extra": 400
+      },
+      {
+        "item": "americano",
+        "extra": 500
+      },
+      {
+        "item": "iced_americano",
+        "extra": 500
+      },
+      {
+        "item": "orange_juice",
+        "extra": 500
+      },
+      {
+        "item": "iced_tea_l",
+        "extra": 700
+      },
+      {
+        "item": "lemonade",
+        "extra": 800
+      },
+      {
+        "item": "iced_americano_l",
+        "extra": 1000
+      },
+      {
+        "item": "lemonade_l",
+        "extra": 1100
+      },
+      {
+        "item": "cafe_latte",
+        "extra": 1300
+      },
+      {
+        "item": "iced_cafe_latte",
+        "extra": 1300
+      },
+      {
+        "item": "matcha_latte",
+        "extra": 1500
+      }
+    ],
+    "toppings": [
+      {
+        "id": "egg",
+        "extra": 1100,
+        "emoji": "🍳",
+        "name": "반숙계란",
+        "i18n": {
+          "en": {
+            "name": "Soft egg"
+          },
+          "ja": {
+            "name": "半熟卵"
+          }
+        }
+      },
+      {
+        "id": "cheese",
+        "extra": 800,
+        "emoji": "🧀",
+        "name": "치즈",
+        "i18n": {
+          "en": {
+            "name": "Cheese"
+          },
+          "ja": {
+            "name": "チーズ"
+          }
+        }
+      },
+      {
+        "id": "tomato",
+        "extra": 600,
+        "emoji": "🍅",
+        "name": "토마토",
+        "i18n": {
+          "en": {
+            "name": "Tomato"
+          },
+          "ja": {
+            "name": "トマト"
+          }
+        }
+      },
+      {
+        "id": "bacon",
+        "extra": 700,
+        "emoji": "🥓",
+        "name": "베이컨",
+        "i18n": {
+          "en": {
+            "name": "Bacon"
+          },
+          "ja": {
+            "name": "ベーコン"
+          }
+        }
+      },
+      {
+        "id": "beef",
+        "extra": 2200,
+        "emoji": "🥩",
+        "name": "비프패티",
+        "i18n": {
+          "en": {
+            "name": "Beef patty"
+          },
+          "ja": {
+            "name": "ビーフパティ"
+          }
+        }
+      }
+    ]
   }
 }

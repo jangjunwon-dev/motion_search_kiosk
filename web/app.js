@@ -27,7 +27,8 @@ const $ = (id) => document.getElementById(id);
 const state = {
   content: null,
   screen: "start",
-  place: null,        // 매장식사 / 포장주문
+  place: null,        // dine(매장식사) / takeout(포장) / delivery(배달 — 배달 가격, 배달 안 되는 메뉴는 숨김)
+  images: new Set(),  // web/content/images/ 에 사진이 있는 메뉴 id (없으면 이모지)
   cat: null,          // 현재 카테고리
   page: 0,
   sheet: null,        // 옵션 화면에서 고르는 중인 메뉴 {item, option}
@@ -46,7 +47,33 @@ const num = (n) => n.toLocaleString("en-US");
 async function loadContent() {
   const res = await fetch("content/kiosk_content.json");   // 상대 경로 → 서버·GitHub Pages 둘 다 동작
   state.content = await res.json();
+  state.itemById = {};
+  state.content.categories.forEach((c) => c.items.forEach((it) => { if (it.id) state.itemById[it.id] = it; }));
+  await loadImageList();
   renderLangText();
+}
+
+// 메뉴 사진: web/content/images/<메뉴 id>.jpg|png|webp (저장소에는 올리지 않는 폴더, .gitignore)
+// 서버 모드는 /api/menu-images 가 폴더 목록을 줌, 없으면 images/index.json(파일 이름 목록)을 찾아봄
+async function loadImageList() {
+  for (const url of ["/api/menu-images", "content/images/index.json"]) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) continue;
+      const files = await r.json();
+      state.imageFile = {};
+      files.forEach((f) => { const id = f.replace(/\.[^.]+$/, ""); state.imageFile[id] = f; state.images.add(id); });
+      return;
+    } catch (e) { /* 사진 없음 → 이모지 */ }
+  }
+}
+
+// 메뉴 그림: 사진이 있으면 사진, 없으면 이모지
+function pic(item, fallback) {
+  if (item && item.id && state.images.has(item.id)) {
+    return `<img class="menu-photo" src="content/images/${encodeURIComponent(state.imageFile[item.id])}" alt="">`;
+  }
+  return (item && item.emoji) || fallback || "";
 }
 
 // 언어에 따라 바뀌는 콘텐츠 글자 (제목·카테고리 이름) — 언어를 바꿀 때마다 다시 그림
@@ -102,8 +129,54 @@ function openCategory(id, slide) {
   renderGrid(slide);
 }
 
+// 지금 주문 방식에서 보이는 메뉴 (배달이면 배달 가격이 있는 메뉴만, 도움말 같은 안내는 항상)
+function visibleItems(cat = state.cat) {
+  if (state.place !== "delivery") return cat.items;
+  return cat.items.filter((it) => !it.price || it.delivery_price);
+}
+
 function pageCount() {
-  return Math.max(1, Math.ceil(state.cat.items.length / PER_PAGE));
+  return Math.max(1, Math.ceil(visibleItems().length / PER_PAGE));
+}
+
+/* ------------------------------------------------------------ 가격 (주문 방식·구성·옵션) */
+// kind: 단품 / 세트 / 콤보. 배달은 배달 단품 가격, 세트·콤보는 '매장 가격 + 배달 단품 차액'(페이지에 없어 계산)
+function basePrice(item, kind = "단품") {
+  const extra = state.place === "delivery" && item.delivery_price ? item.delivery_price - item.price : 0;
+  if (kind === "세트") return item.set_price + extra;
+  if (kind === "콤보") return item.combo_price + extra;
+  return item.price + extra;
+}
+
+const OPT = () => state.content.options || {};
+const optName = (o) => (o.item ? L(state.itemById[o.item], "title") : L(o, "name"));
+const findOpt = (grp, key) => (OPT()[grp] || []).find((o) => (o.item || o.id) === key);
+const isBurger = (it) => state.cat && state.cat.id === "burger" && !(it.tags || []).includes("팩");
+
+// 고른 옵션까지 더한 1개 가격
+function linePrice(sel) {
+  const { item, option, bun, dessert, drink, toppings } = sel;
+  if (!item.price) return 0;
+  let p = basePrice(item, option);
+  if (bun) p += (findOpt("bun", bun) || { extra: 0 }).extra;
+  if (option === "세트") {
+    p += (findOpt("set_dessert", dessert) || { extra: 0 }).extra;
+    p += (findOpt("set_drink", drink) || { extra: 0 }).extra;
+  }
+  Object.entries(toppings || {}).forEach(([id, n]) => { p += (findOpt("toppings", id) || { extra: 0 }).extra * n; });
+  return p;
+}
+
+// 옵션 요약 (장바구니·주문확인 아래 줄)
+function optionLines(sel) {
+  const out = [];
+  if (sel.bun && sel.bun !== "plain") out.push(optName(findOpt("bun", sel.bun)));
+  if (sel.option === "세트") {
+    out.push(optName(findOpt("set_dessert", sel.dessert)));
+    out.push(optName(findOpt("set_drink", sel.drink)));
+  }
+  Object.entries(sel.toppings || {}).forEach(([id, n]) => { if (n) out.push(`${t("topping")} ${optName(findOpt("toppings", id))} ×${n}`); });
+  return out;
 }
 
 // 메뉴판: 3열 카드 (그림 · 이름 · 가격~)
@@ -111,14 +184,15 @@ function renderGrid(slide) {
   const grid = $("grid");
   grid.innerHTML = "";
   const start = state.page * PER_PAGE;
-  state.cat.items.slice(start, start + PER_PAGE).forEach((it, i) => {
+  const items = visibleItems();
+  items.slice(start, start + PER_PAGE).forEach((it, i) => {
     const el = document.createElement("button");
     el.className = "menu-card target";
     el.dataset.action = "open-item";
     el.dataset.index = start + i;
     const badge = it.tags && it.tags.includes("인기") ? `<span class="mc-badge">BEST</span>` : "";
-    const price = it.price ? `${won(it.price)}${it.set_price ? " ~" : ""}` : t("info");
-    el.innerHTML = `${badge}<span class="mc-img">${it.emoji || state.cat.icon}</span>`
+    const price = it.price ? `${won(basePrice(it))}${it.set_price ? " ~" : ""}` : t("info");
+    el.innerHTML = `${badge}<span class="mc-img">${pic(it, state.cat.icon)}</span>`
       + `<span class="mc-name">${L(it, "title")}</span><span class="mc-price">${price}</span>`;
     grid.appendChild(el);
   });
@@ -132,58 +206,115 @@ function renderGrid(slide) {
 
 /* ------------------------------------------------------------ 옵션 선택 (화면 전체를 덮는 시트) */
 function openItem(index) {
-  const it = state.cat.items[index];
-  state.sheet = { item: it, option: it.price ? "단품" : null };
+  const it = visibleItems()[index];
+  const o = OPT();
+  state.sheet = {
+    item: it, option: it.price ? "단품" : null,
+    bun: it.bun ? "plain" : null,
+    dessert: o.set_dessert ? (o.set_dessert[0].item) : null,
+    drink: o.set_drink ? (o.set_drink[0].item) : null,
+    toppings: {}, page: { set_dessert: 0, set_drink: 0 },
+  };
   renderSheet();
   $("sheet").classList.add("show");
 }
 
+const OPT_PER_PAGE = 4;   // 옵션 한 줄 카드 수 (손동작으로 누르기 좋게 크게, 나머지는 ◀ ▶)
+
 // 옵션 화면 그리기 (언어를 바꿔도 다시 그릴 수 있게 따로)
 function renderSheet() {
-  const it = state.sheet.item;
-  $("sh-emoji").textContent = it.emoji || state.cat.icon;
+  const sh = state.sheet;
+  const it = sh.item;
+  $("sh-emoji").innerHTML = pic(it, state.cat.icon);
   $("sh-name").textContent = L(it, "title");
-  $("sh-price").textContent = it.price ? `${won(it.price)}${it.set_price ? " ~" : ""}` : "";
+  $("sh-price").textContent = it.price ? `${won(basePrice(it))}${it.set_price ? " ~" : ""}` : "";
   $("sh-desc").textContent = L(it, "body");
   const box = $("sh-options");
-  if (it.set_price) {
-    box.innerHTML = `<div class="opt-group"><div class="og-title">${t("set_choice")} <em>${t("required")}</em></div>`
-      + `<div class="og-row">${optCard("단품", "🍔", t("burger_only"), 0)}${optCard("세트", "🍔🍟🥤", t("set"), it.set_price - it.price)}</div>`
-      + `<p class="og-note">${L(state.content, "set_desc") || ""}</p></div>`;
-  } else if (it.price) {
-    box.innerHTML = `<div class="opt-group"><div class="og-title">${t("quantity")} <em>${t("basic")}</em></div>`
-      + `<div class="og-row">${optCard("단품", it.emoji || "🛒", t("one_piece"), 0)}</div></div>`;
-  } else {
+  if (!it.price) {
     box.innerHTML = `<div class="opt-info">${L(it, "subtitle") || ""}</div>`;  // 도움말 등 가격 없는 안내
+    $("sh-add").textContent = L(it, "action") || t("ok");
+    return updateSheet();
   }
-  $("sh-add").textContent = it.price ? t("add_to_order") : (L(it, "action") || t("ok"));
+  let html = "";
+  // ① 구성: 단품 / 세트 / 콤보
+  if (it.set_price || it.combo_price) {
+    const base = basePrice(it);
+    let row = optCard("opt", "단품", "🍔", t("burger_only"), 0, sh.option === "단품");
+    if (it.combo_price) row += optCard("opt", "콤보", "🍔🥤", t("combo"), basePrice(it, "콤보") - base, sh.option === "콤보");
+    if (it.set_price) row += optCard("opt", "세트", "🍔🍟🥤", t("set"), basePrice(it, "세트") - base, sh.option === "세트");
+    html += group(t("set_choice"), t("required"), row, `<p class="og-note">${L(state.content, "set_desc") || ""}</p>`);
+  } else {
+    html += group(t("quantity"), t("basic"), optCard("opt", "단품", it.emoji || "🛒", t("one_piece"), 0, true));
+  }
+  // ② 빵 (버터번)
+  if (it.bun && OPT().bun) {
+    html += group(t("bun_choice"), t("required"),
+      OPT().bun.map((o) => optCard("bun", o.id, "🍞", optName(o), o.extra, sh.bun === o.id)).join(""));
+  }
+  // ③ 세트 구성 바꾸기 (디저트·음료)
+  if (sh.option === "세트") {
+    html += pagedGroup("set_dessert", t("set_dessert"), sh.dessert);
+    html += pagedGroup("set_drink", t("set_drink"), sh.drink);
+  }
+  // ④ 토핑 (버거만, 여러 개)
+  if (isBurger(it) && OPT().toppings) {
+    html += group(t("topping"), t("optional"), OPT().toppings.map((o) => {
+      const n = sh.toppings[o.id] || 0;
+      return `<div class="top-card${n ? " on" : ""}"><span class="tc-icon">${o.emoji || ""}</span>`
+        + `<span class="tc-name">${optName(o)}</span><span class="tc-price">+${won(o.extra)}</span>`
+        + `<span class="tc-qty"><button class="target q" data-action="top-dec" data-id="${o.id}">−</button>`
+        + `<b>${n}</b><button class="target q" data-action="top-inc" data-id="${o.id}">+</button></span></div>`;
+    }).join(""), "", "og-row tops");
+  }
+  box.innerHTML = html;
+  box.scrollTop = 0;
+  // 묶음이 3개 이상이면 작은 배치 (한 화면에 다 보이게)
+  $("sheet").classList.toggle("many", box.querySelectorAll(".opt-group").length >= 3);
+  $("sh-add").textContent = t("add_to_order");
   updateSheet();
 }
 
-// opt: 내부 값("단품"/"세트") — 화면 글자는 label
-function optCard(opt, icon, label, extra) {
-  return `<button class="opt-card target" data-action="opt" data-opt="${opt}">`
+function group(title, badge, row, after = "", rowClass = "og-row") {
+  return `<div class="opt-group"><div class="og-title">${title} <em class="${badge === t("optional") ? "opt" : ""}">${badge}</em></div>`
+    + `<div class="${rowClass}">${row}</div>${after}</div>`;
+}
+
+// 세트 디저트·음료: 4개씩 보여 주고 ◀ ▶ 로 넘김 (지금 고른 것은 항상 맨 앞에 표시)
+function pagedGroup(grp, title, chosen) {
+  const list = OPT()[grp] || [];
+  const pages = Math.max(1, Math.ceil(list.length / OPT_PER_PAGE));
+  const pg = Math.min(state.sheet.page[grp] || 0, pages - 1);
+  const cards = list.slice(pg * OPT_PER_PAGE, (pg + 1) * OPT_PER_PAGE).map((o) => {
+    const it = state.itemById[o.item];
+    return optCard(grp, o.item, pic(it), optName(o), o.extra, chosen === o.item);
+  }).join("");
+  const nav = `<button class="target og-nav" data-action="opt-page" data-grp="${grp}" data-dir="-1"${pg ? "" : " disabled"}>◀</button>`
+    + cards
+    + `<button class="target og-nav" data-action="opt-page" data-grp="${grp}" data-dir="1"${pg < pages - 1 ? "" : " disabled"}>▶</button>`;
+  return group(`${title} <small>${pg + 1}/${pages}</small>`, t("change_ok"), nav);
+}
+
+// action: opt(단품/세트/콤보) · bun · set_dessert · set_drink — value: 내부 값, label: 화면 글자
+function optCard(action, value, icon, label, extra, on) {
+  return `<button class="opt-card target${on ? " on" : ""}" data-action="${action}" data-value="${value}">`
     + `<span class="oc-icon">${icon}</span><span class="oc-name">${label}</span>`
     + `<span class="oc-price">+${won(extra)}</span></button>`;
 }
 
-function sheetPrice() {
-  const { item, option } = state.sheet;
-  if (!item.price) return 0;
-  return option === "세트" ? item.set_price : item.price;
-}
+function sheetPrice() { return state.sheet ? linePrice(state.sheet) : 0; }
 
 function updateSheet() {
-  const { item, option } = state.sheet;
-  document.querySelectorAll(".opt-card").forEach((c) => c.classList.toggle("on", c.dataset.opt === option));
-  $("sh-chosen").innerHTML = item.price
-    ? `<span class="chip">${option === "세트" ? "🍔🍟🥤 " + t("set") : "🍔 " + (item.set_price ? t("burger_only") : t("one_piece"))}</span>`
-    : "";
-  $("sh-total").textContent = item.price ? won(sheetPrice()) : "-";
+  const sh = state.sheet;
+  const { item, option } = sh;
+  if (!item.price) { $("sh-chosen").innerHTML = ""; $("sh-total").textContent = "-"; return; }
+  const head = option === "세트" ? "🍔🍟🥤 " + t("set") : option === "콤보" ? "🍔🥤 " + t("combo")
+    : "🍔 " + (item.set_price ? t("burger_only") : t("one_piece"));
+  $("sh-chosen").innerHTML = [head, ...optionLines(sh)].map((x) => `<span class="chip">${x}</span>`).join("");
+  $("sh-total").textContent = won(sheetPrice());
 }
 
 function closeSheet() {
-  $("sheet").classList.remove("show");
+  $("sheet").classList.remove("show", "many");
   state.sheet = null;
 }
 
@@ -191,13 +322,17 @@ function closeSheet() {
 function cartTotal() { return state.cart.reduce((s, c) => s + c.price * c.qty, 0); }
 function cartCount() { return state.cart.reduce((s, c) => s + c.qty, 0); }
 
-function addToCart(item, option) {
-  const price = option === "세트" ? item.set_price : item.price;
-  const key = `${item.id}:${option}`;
+function addToCart(sel) {
+  const { item, option } = sel;
+  const tops = Object.entries(sel.toppings || {}).filter(([, n]) => n).sort();
+  const key = [item.id, option, sel.bun, option === "세트" ? sel.dessert : "", option === "세트" ? sel.drink : "",
+    tops.map(([id, n]) => id + n).join("")].join(":");
   const line = state.cart.find((c) => c.key === key);
+  const entry = { key, item, option, bun: sel.bun, dessert: sel.dessert, drink: sel.drink,
+    toppings: Object.fromEntries(tops), set: !!(item.set_price || item.combo_price), price: linePrice(sel), qty: 1 };
   if (line) line.qty++;
-  else state.cart.push({ key, item, emoji: item.emoji || "", option, set: !!item.set_price, price, qty: 1 });
-  toast(t("toast_added", { name: lineName({ item, option, set: !!item.set_price }) }));
+  else state.cart.push(entry);
+  toast(t("toast_added", { name: lineName(entry) }));
   renderCartPanel(true);
 }
 
@@ -211,7 +346,8 @@ function changeQty(key, delta) {
 }
 
 // 장바구니 줄 이름 — 메뉴 원본(item)을 들고 있어서 언어를 바꾸면 이름도 바뀜
-const lineName = (c) => `${L(c.item, "title")}${c.set ? " " + (c.option === "세트" ? t("set") : t("single")) : ""}`;
+const optLabel = (o) => (o === "세트" ? t("set") : o === "콤보" ? t("combo") : t("single"));
+const lineName = (c) => `${L(c.item, "title")}${c.set ? " " + optLabel(c.option) : ""}`;
 
 // 메뉴 화면 아래 회색 장바구니 패널: 주문수 · 총 주문금액 · 담은 메뉴 카드(−/+)
 function renderCartPanel(bump) {
@@ -222,7 +358,7 @@ function renderCartPanel(bump) {
   state.cart.forEach((c) => {
     const el = document.createElement("div");
     el.className = "cp-item";
-    el.innerHTML = `<span class="cpi-img">${c.emoji}</span><span class="cpi-name">${lineName(c)}</span>`
+    el.innerHTML = `<span class="cpi-img">${pic(c.item)}</span><span class="cpi-name">${lineName(c)}</span>`
       + `<span class="cpi-price">${won(c.price * c.qty)}</span>`
       + `<span class="cpi-qty"><button class="target q" data-action="dec" data-key="${c.key}">−</button>`
       + `<b>${c.qty}</b><button class="target q" data-action="inc" data-key="${c.key}">+</button></span>`;
@@ -240,9 +376,9 @@ function renderConfirm() {
   state.cart.forEach((c) => {
     const row = document.createElement("div");
     row.className = "cf-row";
-    const sub = c.option === "세트"
-      ? `<div class="cf-sub"><span>- ${t("fries")}</span><span>1</span><span>- ${t("cola")}</span><span>1</span></div>` : "";
-    row.innerHTML = `<span class="cf-img">${c.emoji}</span>`
+    const opts = optionLines(c);
+    const sub = opts.length ? `<div class="cf-sub">${opts.map((x) => `<span>- ${x}</span><span>1</span>`).join("")}</div>` : "";
+    row.innerHTML = `<span class="cf-img">${pic(c.item)}</span>`
       + `<div class="cf-main"><div class="cf-top"><b>${lineName(c)}</b>`
       + `<span class="cf-qty"><button class="target q" data-action="dec" data-key="${c.key}">−</button>`
       + `<b>${c.qty}</b><button class="target q" data-action="inc" data-key="${c.key}">+</button></span>`
@@ -259,7 +395,7 @@ const PAY_WAIT_S = 10;
 let payTimer = null;
 let payTick = null;
 let payLeft = PAY_WAIT_S;
-const placeName = () => t(state.place === "takeout" ? "place_takeout" : "place_dine");
+const placeName = () => t({ takeout: "place_takeout", delivery: "place_delivery" }[state.place] || "place_dine");
 
 // 결제 화면 글자 (QR 내용도 지금 언어로)
 function renderPayText() {
@@ -315,12 +451,33 @@ const commands = {
   "lang-next"() { setLang(LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]); toast(t("toast_lang")); },
   "open-cat"(el) { if (state.screen !== "menu") show("menu"); openCategory(el.dataset.id); },
   "open-item"(el) { openItem(Number(el.dataset.index)); },
-  opt(el) { if (state.sheet) { state.sheet.option = el.dataset.opt; updateSheet(); } },
+  opt(el) { if (state.sheet) { state.sheet.option = el.dataset.value; renderSheet(); } },
+  bun(el) { if (state.sheet) { state.sheet.bun = el.dataset.value; renderSheet(); } },
+  set_dessert(el) { if (state.sheet) { state.sheet.dessert = el.dataset.value; renderSheet(); } },
+  set_drink(el) { if (state.sheet) { state.sheet.drink = el.dataset.value; renderSheet(); } },
+  "opt-page"(el) {
+    if (!state.sheet) return;
+    const g = el.dataset.grp, n = Math.ceil((OPT()[g] || []).length / OPT_PER_PAGE);
+    state.sheet.page[g] = Math.max(0, Math.min(n - 1, (state.sheet.page[g] || 0) + Number(el.dataset.dir)));
+    renderSheet();
+  },
+  "top-inc"(el) {
+    if (!state.sheet) return;
+    const id = el.dataset.id, cur = state.sheet.toppings[id] || 0;
+    state.sheet.toppings[id] = Math.min(3, cur + 1);   // 한 토핑 최대 3개
+    renderSheet();
+  },
+  "top-dec"(el) {
+    if (!state.sheet) return;
+    const id = el.dataset.id;
+    state.sheet.toppings[id] = Math.max(0, (state.sheet.toppings[id] || 0) - 1);
+    renderSheet();
+  },
   add() {
     if (!state.sheet) return;
-    const { item, option } = state.sheet;
+    const sel = state.sheet;
     closeSheet();
-    if (item.price) addToCart(item, option);
+    if (sel.item.price) addToCart(sel);
   },
   "close-sheet"() { closeSheet(); },
   inc(el) { changeQty(el.dataset.key, +1); },

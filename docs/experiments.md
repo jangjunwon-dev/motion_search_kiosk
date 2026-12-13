@@ -99,9 +99,9 @@
 
 | 날짜 | 모델 | 장치 | 평균 ms | p95 ms | FPS |
 |---|---|---|---|---|---|
-| | YOLO26n | CPU (노트북 모델명) | | | |
+| | YOLO26n | CPU (Intel Core Ultra 5 225H, 장준원 노트북) | | | |
 | | YOLO26n | GPU | | | |
-| | RF-DETR Base | CPU | | | |
+| | RF-DETR Base | CPU (Intel Core Ultra 5 225H) | | | |
 
 ## 3. 서비스 성능 — 명령 인식률 (`eval_commands.py`)
 

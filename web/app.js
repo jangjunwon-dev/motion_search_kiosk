@@ -108,11 +108,15 @@ function show(screen) {
   renderCartPanel();
 }
 
-function goStart() {
+// keepCart: 처음으로·뒤로 = 담은 메뉴 유지 (장바구니 버튼으로 다시 들어감)
+//           주문 완료·1분 무입력 = 다음 손님이니 비움 + 한국어로
+function goStart(keepCart = false) {
   closeSheet();
-  if (LANG !== "ko") setLang("ko");   // 다음 손님은 한국어부터 (실제 키오스크처럼)
-  state.cart = [];
-  state.place = null;
+  if (!keepCart) {
+    if (LANG !== "ko") setLang("ko");   // 다음 손님은 한국어부터 (실제 키오스크처럼)
+    state.cart = [];
+    state.place = null;
+  }
   show("start");
 }
 
@@ -352,6 +356,10 @@ const lineName = (c) => `${L(c.item, "title")}${c.set ? " " + optLabel(c.option)
 // 메뉴 화면 아래 회색 장바구니 패널: 주문수 · 총 주문금액 · 담은 메뉴 카드(−/+)
 function renderCartPanel(bump) {
   $("cp-count").textContent = cartCount();
+  // 오른쪽 위 장바구니 버튼 (주문 화면) · 처음 화면 장바구니 버튼 (담은 게 있을 때만)
+  document.querySelectorAll(".cart-n").forEach((el) => { el.textContent = cartCount(); });
+  $("cart-btn").classList.toggle("has", cartCount() > 0);
+  $("cart-float").classList.toggle("show", cartCount() > 0);
   $("cp-total").textContent = won(cartTotal());
   const list = $("cp-list");
   list.innerHTML = state.cart.length ? "" : `<div class="cp-empty">${t("cart_empty")}</div>`;
@@ -446,7 +454,13 @@ function setLang(lang) {
 
 /* ------------------------------------------------------------ 명령 */
 const commands = {
-  place(el) { state.place = el ? el.dataset.place : "dine"; toast(t("toast_place", { place: placeName() })); goMenu(); },
+  place(el) {
+    state.place = el ? el.dataset.place : "dine";
+    // 담아 둔 메뉴가 있으면 새 주문 방식 가격으로 다시 계산 (배달 ↔ 매장)
+    state.cart.forEach((c) => { c.price = linePrice(c); });
+    toast(t("toast_place", { place: placeName() }));
+    goMenu();
+  },
   lang(el) { setLang(el.dataset.lang); toast(t("toast_lang")); },
   "lang-next"() { setLang(LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]); toast(t("toast_lang")); },
   "open-cat"(el) { if (state.screen !== "menu") show("menu"); openCategory(el.dataset.id); },
@@ -485,6 +499,7 @@ const commands = {
   "clear-cart"() { state.cart = []; renderCartPanel(); toast(t("toast_cleared")); },
   checkout() {
     if (!state.cart.length) return toast(t("toast_need_item"));
+    closeSheet();
     renderConfirm(); show("confirm");
   },
   pay() { startPay(); },
@@ -515,13 +530,13 @@ const commands = {
   // 👎 = 한 단계 뒤로
   back() {
     if (state.sheet) return closeSheet();
-    if (state.screen === "menu") return goStart();
+    if (state.screen === "menu") return goStart(true);
     if (state.screen === "confirm") return show("menu");
     if (state.screen === "pay") { clearTimeout(payTimer); clearInterval(payTick); return show("confirm"); }
     if (state.screen === "done") return goStart();
   },
   // ✌️ = 처음으로 (주문 취소)
-  home() { if (state.screen !== "start") { goStart(); toast(t("toast_home")); } },
+  home() { if (state.screen !== "start") { goStart(true); toast(t("toast_home")); } },
 };
 
 function run(action, el, label) {

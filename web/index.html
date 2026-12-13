@@ -18,6 +18,8 @@
       <span class="timer" id="timer">01:00</span>
       <button class="target lang-btn" data-action="lang-next" id="lang-btn">🌐 KO</button>
       <span class="ktop-note" id="ktop-note">수업용 데모 · 롯데리아와 무관</span>
+      <!-- 장바구니: 누르면 주문확인으로 (담은 게 없으면 안내) -->
+      <button class="target cart-btn" data-action="checkout" id="cart-btn">🛒 <b class="cart-n">0</b></button>
     </div>
     <!-- 단계 표시 -->
     <nav class="steps">
@@ -30,6 +32,8 @@
 
     <!-- ① 시작: 주문 방식 선택 (매장식사·포장·배달) -->
     <section class="screen" id="screen-start">
+      <!-- 처음 화면으로 돌아와도 담은 메뉴가 있으면 장바구니로 바로 들어가기 -->
+      <button class="target cart-float" data-action="checkout" id="cart-float">🛒 <span data-i18n="cart_btn">장바구니</span> <b class="cart-n">0</b></button>
       <div class="promo">
         <div class="promo-food">🍔<span>🍟</span><span>🥤</span></div>
         <div class="promo-text">

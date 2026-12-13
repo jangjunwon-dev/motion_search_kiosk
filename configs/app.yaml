@@ -73,8 +73,9 @@ gesture:
   mirror: true
   click_window_s: 0.8
   click_lookback_s: 0.25    # 클릭 = 0.25초 전에 가리키던 곳 (주먹 쥐며 밀린 커서 무시)
-  swipe_window_s: 0.45
-  swipe_min_dx: 0.18
+  swipe_window_s: 0.6       # 0.45 → 0.6: 천천히 쓸어도 인식 (2026-12-13 "넘기기가 잘 안 됨")
+  swipe_min_dx: 0.15        # 0.18 → 0.15: 화면 폭의 15% 만 움직여도 넘김
+  swipe_gap_s: 0.2          # 쓰는 도중 손바닥이 0.2초 이내로 다른 이름으로 보여도 이어서 판정
   swipe_max_dy: 0.12
   hold_s: 0.7
   hold_min_conf: 0.5        # 확인·이전·처음으로 손동작 신뢰도가 이보다 낮은 장면은 유지 시간 초기화

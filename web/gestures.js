@@ -25,7 +25,7 @@
     hold_s: 0.7, hold_min_conf: 0.5, hold_ambig_margin: 0.2, cooldown_s: 0.9,
     lost_after_s: 1.0, same_hand_iou: 0.5,
     pointer_labels: ["one", "point"], grab_labels: ["fist", "grabbing", "grip"],
-    swipe_labels: ["palm", "stop"],
+    swipe_labels: ["palm", "stop"], swipe_gap_s: 0.2,
     hold_commands: { like: "confirm", dislike: "back", peace: "home" },
   };
 
@@ -392,7 +392,12 @@
 
     _checkSwipe(hand, gesture, t) {
       const c = this.cfg;
-      if (!c.swipe_labels.includes(gesture)) { this._palmTrack = []; return null; }
+      // 다수결 또는 이번 장면 탐지 이름 중 하나라도 손바닥이면 궤적에 넣음 (gestures.py 와 같음)
+      if (!c.swipe_labels.includes(gesture) && !c.swipe_labels.includes(hand.label)) {
+        const last = this._palmTrack[this._palmTrack.length - 1];
+        if (last && t - last[0] > c.swipe_gap_s) this._palmTrack = [];
+        return null;
+      }
       const [cx, cy] = center(hand.box);
       this._palmTrack.push([t, cx, cy]);
       while (this._palmTrack.length && t - this._palmTrack[0][0] > c.swipe_window_s) this._palmTrack.shift();

@@ -106,7 +106,7 @@ html[lang="en"] .place-card, html[lang="ja"] .place-card { font-size: 3.2cqw; } 
 .rail-btn.on { background: var(--red); color: #fff; font-weight: 900; height: 14cqw; }
 html[lang="en"] .rail-btn, html[lang="ja"] .rail-btn { font-size: 2.2cqw; gap: 0.6cqw; padding: 0 1cqw; white-space: nowrap; }
 html[lang="en"] .rail-btn .ri, html[lang="ja"] .rail-btn .ri { font-size: 3.2cqw; }
-.grid-wrap { min-height: 0; padding: 1.6cqw; display: flex; flex-direction: column; background: #fff; }
+.grid-wrap { min-height: 0; padding: 1.6cqw; display: flex; flex-direction: column; background: #fff; overflow: hidden; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: min-content; gap: 1.6cqw; align-content: start; }
 .grid.slide-left { animation: slideL .3s ease; }
 .grid.slide-right { animation: slideR .3s ease; }
@@ -120,7 +120,11 @@ html[lang="en"] .rail-btn .ri, html[lang="ja"] .rail-btn .ri { font-size: 3.2cqw
 .mc-price { font-size: 2.7cqw; font-weight: 900; color: var(--red); }
 .mc-badge { position: absolute; left: 1cqw; top: 1cqw; background: var(--red); color: #fff; font-size: 1.6cqw;
   font-weight: 900; padding: 0.4cqw 1cqw; border-radius: 99cqw; }
-.pager { margin-top: auto; text-align: center; font-size: 2cqw; color: var(--muted); }
+.pager { text-align: center; font-size: 2.2cqw; color: var(--muted); font-weight: 700; min-width: 10cqw; }
+.pager-row { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 1.6cqw;
+  padding-top: 1.4cqw; }
+.pg-btn { flex: 0 0 auto; min-width: 18cqw; height: 7.4cqw; border-radius: 99cqw; border: 0.3cqw solid #ddd;
+  background: #fff; font-size: 2.6cqw; font-weight: 900; color: #222; box-shadow: 0 0.4cqw 1.2cqw rgba(0, 0, 0, .08); }
 
 /* 아래 장바구니 패널 */
 .cartpanel { background: var(--panel); color: #fff; padding: 1.6cqw 2cqw 2cqw; display: flex; flex-direction: column; gap: 1.4cqw; }

@@ -133,6 +133,7 @@ class GestureConfig:
     pointer_labels: Tuple[str, ...] = ("one", "point")
     grab_labels: Tuple[str, ...] = ("fist", "grabbing", "grip")
     swipe_labels: Tuple[str, ...] = ("palm", "stop")
+    swipe_gap_s: float = 0.2         # 손바닥이 이 시간 이내로 잠깐 다른 이름으로 보여도 쓸기 궤적 유지 (움직이면 흐려짐)
     hold_commands: dict = field(default_factory=lambda: {
         "like": "confirm",
         "dislike": "back",
@@ -551,9 +552,12 @@ class GestureInterpreter:
         return (round(self._cursor[0], 4), round(self._cursor[1], 4))
 
     def _check_swipe(self, hand: Detection, gesture: Optional[str], t: float) -> Optional[str]:
-        if gesture not in self.cfg.swipe_labels:
-            self._palm_track.clear()
-            return None
+        # 다수결 결과 또는 이번 장면 탐지 이름 중 하나라도 손바닥이면 궤적에 넣음
+        # (손을 빠르게 쓸면 흔들려서 다수결이 손바닥으로 굳기 전에 끝나 버림 — 2026-12-13 "넘기기가 잘 안 됨")
+        if gesture not in self.cfg.swipe_labels and hand.label not in self.cfg.swipe_labels:
+            if self._palm_track and t - self._palm_track[-1][0] > self.cfg.swipe_gap_s:
+                self._palm_track.clear()
+            return None     # 잠깐 다른 이름으로 보인 장면은 건너뛰고 궤적은 유지
         cx, cy = hand.center
         self._palm_track.append((t, cx, cy))
         while self._palm_track and t - self._palm_track[0][0] > self.cfg.swipe_window_s:

@@ -20,7 +20,7 @@
 const DWELL_CLICK = false;      // 가만히 가리키면 자동 클릭 (꺼 둠: 가리키는 중에 실수로 눌리지 않게, ✊ 주먹으로만 선택)
 const DWELL_MS = 1500;          // 자동 클릭을 켤 때 기다리는 시간
 const IDLE_MS = 60000;          // 입력이 없으면 처음 화면으로 (상단에 남은 시간 표시)
-const PER_PAGE = 9;             // 메뉴판 한 페이지 카드 수 (3 × 3)
+const PER_PAGE = 6;             // 메뉴판 한 페이지 카드 수 (3 × 2) — 3줄이면 아래 장바구니에 가려져서 2줄 + 넘김 버튼
 const STEPS = ["start", "menu", "confirm", "pay", "done"];  // 단계 표시 순서
 
 const $ = (id) => document.getElementById(id);
@@ -196,7 +196,7 @@ function renderGrid(slide) {
       + `<span class="mc-name">${L(it, "title")}</span><span class="mc-price">${price}</span>`;
     grid.appendChild(el);
   });
-  $("pager").textContent = pageCount() > 1 ? `${state.page + 1} / ${pageCount()}` : "";
+  $("pager").textContent = `${state.page + 1} / ${pageCount()}`;
   if (slide) {
     grid.classList.remove("slide-left", "slide-right");
     void grid.offsetWidth;

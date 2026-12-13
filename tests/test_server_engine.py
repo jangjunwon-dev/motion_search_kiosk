@@ -251,3 +251,19 @@ def test_pose_crop_region_stays_inside_and_maps_back():
     poses = YoloHandPose._to_poses(_Res(), 640, 480, x0=100, y0=40)   # 잘라낸 사진 기준 픽셀
     assert poses[0].box == pytest.approx((110 / 640, 60 / 480, 150 / 640, 120 / 480))
     assert poses[0].kpts[8][:2] == pytest.approx((130 / 640, 65 / 480))
+
+
+def test_menu_images_api_lists_only_image_files(tmp_path, monkeypatch):
+    """메뉴 사진 목록 API: web/content/images/ 의 그림 파일 이름만 (README 등은 제외)."""
+    from fastapi.testclient import TestClient
+
+    import kiosk.server as server
+
+    web = tmp_path / "web"
+    (web / "content" / "images").mkdir(parents=True)
+    (web / "content" / "kiosk_content.json").write_text("{}", encoding="utf-8")
+    for name in ("teri.jpg", "coke.PNG", "README.md"):
+        (web / "content" / "images" / name).write_bytes(b"x")
+    monkeypatch.setattr(server, "WEB_DIR", web)
+    client = TestClient(server.create_app(mock_cfg()))
+    assert client.get("/api/menu-images").json() == ["coke.PNG", "teri.jpg"]

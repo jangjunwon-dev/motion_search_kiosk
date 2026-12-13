@@ -45,3 +45,7 @@ Thumbs.db
 .env
 *.key
 kaggle.json
+
+# 메뉴 사진 (공식 제품 사진은 저작권이 있어 저장소에 올리지 않음 — 발표용으로 각자 로컬에만)
+web/content/images/*
+!web/content/images/README.md

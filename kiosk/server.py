@@ -92,6 +92,18 @@ def create_app(cfg: dict, engine: Optional[KioskEngine] = None) -> FastAPI:
         with open(WEB_DIR / "content" / "kiosk_content.json", encoding="utf-8") as f:
             return JSONResponse(json.load(f))
 
+    @app.get("/api/menu-images")
+    def api_menu_images():
+        """web/content/images/ 의 메뉴 사진 파일 이름 목록 (파일 이름 = 메뉴 id). 폴더가 없으면 빈 목록.
+
+        사진은 저장소에 올리지 않는 로컬 폴더(.gitignore) — 수업 발표용으로 각자 넣어 씀.
+        """
+        folder = WEB_DIR / "content" / "images"
+        if not folder.is_dir():
+            return []
+        exts = {".jpg", ".jpeg", ".png", ".webp"}
+        return sorted(p.name for p in folder.iterdir() if p.suffix.lower() in exts)
+
     @app.get("/api/qr")
     def api_qr(text: str = ""):
         """QR 결제(데모) 화면용 QR 그림 (SVG). 담는 것은 주문 정보 글자뿐 — 실제 결제 링크 아님."""

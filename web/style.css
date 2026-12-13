@@ -86,7 +86,7 @@ button { font-family: inherit; cursor: none; border: 0; background: none; color:
 .place { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4cqw; }
 .place h2 { font-size: 4.4cqw; margin: 0; font-weight: 900; }
 .place-row { display: flex; gap: 4cqw; }
-.place-card { width: 31cqw; height: 36cqw; border-radius: 2.4cqw; background: #fff; border: 0.3cqw solid #e2e2e2;
+.place-card { width: 26cqw; height: 32cqw; border-radius: 2.4cqw; background: #fff; border: 0.3cqw solid #e2e2e2;
   box-shadow: 0 0.6cqw 2cqw rgba(0, 0, 0, .08); display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 2cqw; font-size: 4cqw; font-weight: 900; padding: 0 1.4cqw; text-align: center; line-height: 1.2; }
 html[lang="en"] .place-card, html[lang="ja"] .place-card { font-size: 3.2cqw; }  /* 번역 문구가 길어서 */
@@ -289,3 +289,43 @@ html[lang="en"] .rail-btn .ri, html[lang="ja"] .rail-btn .ri { font-size: 3.2cqw
 .cam-kakao p { font-size: 18px !important; margin: 0 0 8px; }
 
 @media (max-width: 1400px) { :root { --cam-w: 320px; } .g em { display: none; } }
+
+/* 메뉴 사진 (web/content/images/, 있을 때만) */
+.menu-photo { width: 1em; height: 1em; object-fit: contain; display: block; }
+.mc-img .menu-photo, .cf-img .menu-photo, .cpi-img .menu-photo { margin: 0 auto; }
+.oc-icon .menu-photo { width: 7cqw; height: 7cqw; margin: 0 auto; }
+/* 옵션 화면: 여러 묶음이 들어가니 세로로 넘치면 스크롤, 카드는 작게 */
+.sh-options { overflow-y: auto; }
+.opt-group { margin-bottom: 2.6cqw; }
+.og-title small { font-weight: 700; color: var(--muted); font-size: 1.9cqw; margin-left: 0.6cqw; }
+.og-title em.opt { background: #888; }
+.og-row { align-items: stretch; }
+.og-row .opt-card { width: auto; flex: 1 1 0; min-width: 0; padding: 1.4cqw 0.6cqw; }
+.og-row .opt-card .oc-name { font-size: 2cqw; line-height: 1.2; }
+.og-nav { flex: 0 0 6cqw; border-radius: 1.4cqw; border: 0.3cqw solid #e6e6e6; background: #fafafa; font-size: 3cqw; }
+.og-nav:disabled { opacity: .25; }
+.og-row.tops { gap: 1.4cqw; }
+.top-card { flex: 1 1 0; min-width: 0; border: 0.4cqw solid #e6e6e6; border-radius: 1.6cqw; padding: 1.2cqw 0.4cqw;
+  display: flex; flex-direction: column; align-items: center; gap: 0.5cqw; }
+.top-card.on { border-color: #111; }
+.tc-icon { font-size: 4.4cqw; }
+.tc-name { font-size: 1.9cqw; font-weight: 800; }
+.tc-price { font-size: 1.7cqw; color: var(--red); font-weight: 800; }
+.tc-qty { display: flex; align-items: center; gap: 0.8cqw; font-size: 2.2cqw; }
+.tc-qty .q { width: 4.6cqw; height: 4.6cqw; }
+.sh-chosen #sh-chosen { display: flex; flex-wrap: wrap; gap: 0.8cqw; }
+
+/* 옵션이 많을 때(세트 구성·토핑) 한 화면에 다 들어가게 — 손동작으로는 스크롤을 못 하므로 */
+.sheet.many .sh-item { padding: 1.6cqw 4cqw; }
+.sheet.many .sh-emoji { font-size: 8cqw; }
+.sheet.many .sh-emoji .menu-photo { width: 9cqw; height: 9cqw; }
+.sheet.many .sh-desc { display: none; }
+.sheet.many .sh-options { padding: 2cqw 4cqw; }
+.sheet.many .opt-group { margin-bottom: 1.6cqw; }
+.sheet.many .og-title { margin-bottom: 1cqw; font-size: 2.3cqw; }
+.sheet.many .og-note { display: none; }
+.sheet.many .og-row .opt-card { padding: 0.8cqw 0.4cqw; gap: 0.3cqw; }
+.sheet.many .og-row .oc-icon { font-size: 4.2cqw; }
+.sheet.many .oc-icon .menu-photo { width: 5cqw; height: 5cqw; }
+.sheet.many .top-card { padding: 0.8cqw 0.3cqw; gap: 0.2cqw; }
+.sheet.many .tc-icon { font-size: 3.4cqw; }

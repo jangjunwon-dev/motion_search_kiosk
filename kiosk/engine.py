@@ -121,8 +121,14 @@ class KioskEngine:
         t0 = time.perf_counter()
         with self._detect_lock:  # 웹캠 루프와 폰 여러 대가 모델을 같이 쓰므로 한 번에 하나씩
             dets = self.detector.detect(frame_bgr)
-            poses = (self.pose.estimate(frame_bgr, self._pose_target(dets))
-                     if self.pose and dets else [])
+            if self.pose and dets:
+                poses = self.pose.estimate(frame_bgr, self._pose_target(dets))
+            elif self.pose and self.cfg.get("pose", {}).get("find_hand_when_none", True):
+                # 손동작 모델이 손을 못 찾은 장면(옆으로 세운 손 등)은 관절 모델로 화면 전체에서 손을 찾음
+                # → 좌우 흔들기(넘기기) 판정에만 씀 (2026-12-13 "옆으로 세운 손으로 좌우 넘기기")
+                poses = self.pose.estimate(frame_bgr, None)
+            else:
+                poses = []
         return dets, poses, (time.perf_counter() - t0) * 1000.0
 
     def _pose_target(self, dets: List[Detection]) -> tuple:

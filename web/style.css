@@ -306,7 +306,7 @@ html[lang="en"] .rail-btn .ri, html[lang="ja"] .rail-btn .ri { font-size: 3.2cqw
 .og-row { align-items: stretch; }
 .og-row .opt-card { width: auto; flex: 1 1 0; min-width: 0; padding: 1.4cqw 0.6cqw; }
 .og-row .opt-card .oc-name { font-size: 2cqw; line-height: 1.2; }
-.og-nav { flex: 0 0 6cqw; border-radius: 1.4cqw; border: 0.3cqw solid #e6e6e6; background: #fafafa; font-size: 3cqw; }
+.og-nav { flex: 0 0 9cqw; border-radius: 1.4cqw; border: 0.3cqw solid #e6e6e6; background: #fafafa; font-size: 3cqw; }
 .og-nav:disabled { opacity: .25; }
 .og-row.tops { gap: 1.4cqw; }
 .top-card { flex: 1 1 0; min-width: 0; border: 0.4cqw solid #e6e6e6; border-radius: 1.6cqw; padding: 1.2cqw 0.4cqw;
@@ -333,3 +333,6 @@ html[lang="en"] .rail-btn .ri, html[lang="ja"] .rail-btn .ri { font-size: 3.2cqw
 .sheet.many .oc-icon .menu-photo { width: 5cqw; height: 5cqw; }
 .sheet.many .top-card { padding: 0.8cqw 0.3cqw; gap: 0.2cqw; }
 .sheet.many .tc-icon { font-size: 3.4cqw; }
+/* 묶음이 아주 많을 때(빵까지 5묶음): 구성·빵 카드는 그림 없이 글자만 → 토핑까지 한 화면에 */
+.sheet.many .og-row:not(:has(.og-nav)) .opt-card .oc-icon { display: none; }
+.sheet.many .og-row:not(:has(.og-nav)) .opt-card { flex-direction: row; justify-content: center; gap: 1.2cqw; padding: 1.2cqw 0.4cqw; }

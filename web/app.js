@@ -660,7 +660,18 @@ function updateHover(px, py) {
 
 // 화면 좌표(px)에 있는 버튼 누르기 — 서버 클릭은 '손을 쥐기 직전 위치'라 커서가 도착하기 전에 바로 판정
 function clickTargetAt(px, py) {
-  const c = $("kiosk").contains(document.elementFromPoint(px, py)) ? targetAt(px, py) : null;
+  const at = (x, y) => ($("kiosk").contains(document.elementFromPoint(x, y)) ? targetAt(x, y) : null);
+  let c = at(px, py);
+  // 작은 버튼(◀ ▶, + −) 바로 옆을 눌렀으면 가장 가까운 버튼으로 (손 좌표는 몇 % 정도 어긋날 수 있음)
+  if (!c) {
+    const r = frameRect().width * 0.03;
+    for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) {
+      c = at(px + dx, py + dy);
+      if (c) break;
+    }
+  }
+  // 그래도 없으면 방금까지 노랗게 표시되던(가리키던) 버튼
+  if (!c && state.hoverEl && document.body.contains(state.hoverEl)) c = state.hoverEl;
   pressTarget(c);
 }
 

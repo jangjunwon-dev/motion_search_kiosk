@@ -1116,7 +1116,19 @@ async function startLocalAI() {
 async function localLoop() {
   const v = cam.video;
   if (v && v.videoWidth && !document.hidden) {
-    const { dets, poses, ms } = await local.ai.detect(v, local.gi.activeBox);
+    let res;
+    try {
+      res = await local.ai.detect(v, local.gi.activeBox);
+    } catch (err) {
+      // GPU 실행 오류 → CPU 로 바꿔 계속 (예전에는 여기서 반복이 멈춰 화면이 그대로 멈춘 것처럼 보였음)
+      console.error("[브라우저 AI] 인식 오류", err);
+      const switched = await local.ai.fallbackToCpu().catch(() => false);
+      if (!switched) setStatus({ error: "AI 오류 — 새로고침하거나 주소 끝에 ?cpu 를 붙여 주세요" });
+      setTimeout(() => requestAnimationFrame(localLoop), switched ? 0 : 1000);
+      return;
+    }
+    const { dets, poses, ms } = res;
+    local.ai.lastMs = ms;
     const now = performance.now() / 1000;
     if (local.prev) {
       const dt = now - local.prev;
@@ -1132,7 +1144,10 @@ async function localLoop() {
       ...Gestures.overlay(dets, poses, gi.activeBox),
     });
   }
-  requestAnimationFrame(localLoop);   // 다음 화면 갱신 때 다음 사진 (기기가 느리면 자연히 천천히)
+  // 다음 사진: 인식이 오래 걸린 기기는 화면(커서·버튼)이 먼저 그려지도록 잠깐 쉬었다가
+  const last = local.ai ? local.ai.lastMs || 0 : 0;
+  if (last > 60) setTimeout(() => requestAnimationFrame(localLoop), 30);
+  else requestAnimationFrame(localLoop);
 }
 
 // QR (데모): 서버의 /api/qr 대신 브라우저에서 그림

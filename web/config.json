@@ -86,7 +86,7 @@
  },
  "detector": {
   "model": "models/gesture.onnx",
-  "imgsz": 416,
+  "imgsz": 320,
   "conf": 0.4,
   "names": [
    "one",
@@ -104,7 +104,7 @@
  "pose": {
   "enabled": true,
   "model": "models/hand_pose.onnx",
-  "imgsz": 416,
+  "imgsz": 320,
   "conf": 0.25,
   "crop": true,
   "crop_scale": 1.8,

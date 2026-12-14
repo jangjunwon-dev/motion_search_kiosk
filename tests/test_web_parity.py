@@ -37,7 +37,7 @@ def make_frames(seed: int, n: int = 700):
         t += rng.uniform(0.02, 0.09)
         if left <= 0:
             mode = rng.choice(["one", "one", "click", "swipe", "like", "dislike", "peace",
-                               "mixed", "gone", "ambig", "curl", "curl"])
+                               "mixed", "gone", "ambig", "curl", "curl", "sidefist"])
             left = rng.randint(12, 40)
             h = rng.uniform(0.2, 0.4)
         left -= 1
@@ -80,6 +80,18 @@ def make_frames(seed: int, n: int = 700):
             kpts = [[x, y + hh * 0.45, 0.9]] * 21
             kpts[6] = [x, y, 0.9]
             kpts[8] = [tip[0], tip[1], 0.9]
+            poses.append({"box": _box(x, y, hh * 0.75, hh * 1.05), "kpts": kpts})
+        elif mode == "sidefist":  # 옆으로 든 검지를 모델이 주먹으로 봄 (관절점은 검지만 펴짐/가끔 접힘)
+            dets[-1]["label"] = rng.choice(["fist", "fist", "one", "like"])
+            kc = 0.9 if rng.random() < 0.85 else 0.3
+            wx, wy = x, y + hh * 0.45
+            itip = y - hh * 0.4 if rng.random() < 0.8 else y + hh * 0.1
+            kpts = [[wx, wy, kc]] * 21
+            kpts[6] = [x, y, kc]
+            kpts[8] = [x + rng.uniform(-0.01, 0.01), itip, kc]
+            for pip, tip, dx in ((10, 12, 0.02), (14, 16, 0.04), (18, 20, 0.06)):
+                kpts[pip] = [x + dx, y + hh * 0.05, kc]
+                kpts[tip] = [x + dx, y + hh * 0.25, kc]
             poses.append({"box": _box(x, y, hh * 0.75, hh * 1.05), "kpts": kpts})
         elif rng.random() < 0.6:   # 관절점
             kc = rng.uniform(0.3, 0.9)

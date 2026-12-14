@@ -12,12 +12,38 @@
   "use strict";
 
   const WRIST = 0, INDEX_PIP = 6, INDEX_TIP = 8;
+  const OTHER_FINGERS = [[10, 12], [14, 16], [18, 20]];   // (둘째 마디, 끝) — 중지·약지·새끼
+
+  // 손가락 펴짐 정도 = (끝~손목) / (둘째 마디~손목). 흐릿하거나 뭉쳐 있으면 null (gestures.py finger_ext)
+  function fingerExt(pose, pip, tip, minConf) {
+    if (pose.kpts.length <= Math.max(pip, tip)) return null;
+    const [wx, wy, wc] = pose.kpts[WRIST];
+    const [px, py, pc] = pose.kpts[pip];
+    const [tx, ty, tc] = pose.kpts[tip];
+    if (Math.min(wc, pc, tc) < minConf) return null;
+    const pipD = Math.hypot(px - wx, py - wy);
+    if (pipD < 0.01) return null;
+    return Math.hypot(tx - wx, ty - wy) / pipD;
+  }
+
+  // 관절점상 '검지만 펴진 손'인지 (gestures.py pose_says_point)
+  function poseSaysPoint(pose, indexMin, othersMax, minConf) {
+    const idx = fingerExt(pose, INDEX_PIP, INDEX_TIP, minConf);
+    if (idx === null || idx < indexMin) return false;
+    for (const [pip, tip] of OTHER_FINGERS) {
+      const e = fingerExt(pose, pip, tip, minConf);
+      if (e === null || e > othersMax) return false;
+    }
+    return true;
+  }
 
   const DEFAULT_CONFIG = {
     min_conf: 0.5, min_hand_area: 0.004, vote_window: 5, vote_min: 3, cursor_alpha: 0.35,
     active_region: [0.15, 0.10, 0.85, 0.80], mirror: true, click_window_s: 0.8,
     click_lookback_s: 0.25, cursor_anchor: "hand", cursor_range: [0.40, 0.40],
     pose_cursor_range: [0.25, 0.25], pose_curl_ratio: 0.0, pose_curl_drop: 0.15, curl_freeze_max_s: 0.5, click_pose_drop: 0.25, tip_max_jump: 0.08,
+    pose_fix_point: true, pose_fix_from: ["fist", "grabbing", "grip", "like", "dislike"],
+    pose_point_index_min: 1.3, pose_point_others_max: 1.1,
     click_dwell_s: 0.2, click_dwell_radius: 0.04, click_dwell_search_s: 1.5,
     click_freeze_lookback_s: 0.1, curl_shrink: 0.12, curl_window_s: 0.35, track_lock: true,
     track_max_jump: 0.25, click_min_shrink: 0.15, use_pose_tip: true, pose_kpt_conf: 0.5,
@@ -102,7 +128,7 @@
       const c = this.cfg;
       const events = [];
       this._poses = poses || [];
-      const hand = this.selectActiveHand(detections, t);
+      let hand = this.selectActiveHand(detections, t);
       this.activeBox = hand ? hand.box : null;
 
       // 좌우 흔들기: 손 모양과 상관없이 위치만 봄 (gestures.py 와 같음)
@@ -137,6 +163,7 @@
 
       this._lastSeenT = t;
       this._lostSent = false;
+      hand = this._poseFix(hand);
       GestureInterpreter._push(this._votes, hand.label, c.vote_window);
       const gesture = this._vote();
       const prev = this.stableGesture;
@@ -322,17 +349,20 @@
       return false;
     }
 
+    // 탐지 모델이 주먹 등으로 봐도 관절점상 검지만 펴졌으면 '가리키기'로 고침 (gestures.py _pose_fix)
+    _poseFix(hand) {
+      const c = this.cfg;
+      if (!c.pose_fix_point || !c.pose_fix_from.includes(hand.label) || !c.pointer_labels.length) return hand;
+      const pose = this._poseOf(hand);
+      if (!pose || !poseSaysPoint(pose, c.pose_point_index_min, c.pose_point_others_max, c.pose_kpt_conf)) return hand;
+      return { label: c.pointer_labels[0], conf: hand.conf, box: hand.box };
+    }
+
     // 검지 펴짐 정도 = (끝~손목) / (둘째 마디~손목). 관절점이 없거나 흐릿하면 null
     _extOf(hand) {
       const pose = this._poseOf(hand);
       if (!pose) return null;
-      const [wx, wy, wc] = pose.kpts[WRIST];
-      const [px, py, pc] = pose.kpts[INDEX_PIP];
-      const [tx, ty, tc] = pose.kpts[INDEX_TIP];
-      if (Math.min(wc, pc, tc) < this.cfg.pose_kpt_conf) return null;
-      const pipD = Math.hypot(px - wx, py - wy);
-      if (pipD < 0.01) return null;
-      return Math.hypot(tx - wx, ty - wy) / pipD;
+      return fingerExt(pose, INDEX_PIP, INDEX_TIP, this.cfg.pose_kpt_conf);
     }
 
     _curling(hand, t) {

@@ -131,28 +131,50 @@
       const ort = root.ort;
       ort.env.wasm.wasmPaths = ORT_CDN;
       ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 2);
-      const tries = navigator.gpu ? [["webgpu"], ["wasm"]] : [["wasm"]];
-      const make = async (url) => {
-        let lastErr;
-        for (const eps of tries) {
-          try {
-            const s = await ort.InferenceSession.create(url, { executionProviders: eps });
-            this.backend = eps[0];
-            return s;
-          } catch (e) { lastErr = e; }
-        }
-        throw lastErr;
-      };
+      // 주소에 ?cpu 를 붙이면 GPU(WebGPU) 를 건너뜀 (그래픽카드가 2개인 노트북 등에서 WebGPU 가 멈출 때)
+      const forceCpu = /[?&]cpu\b/.test((root.location && root.location.search) || "");
+      this.tries = navigator.gpu && !forceCpu ? [["webgpu"], ["wasm"]] : [["wasm"]];
       if (onProgress) onProgress("model");
-      this.det = await make(this.cfg.detector.model);
-      if (this.cfg.pose && this.cfg.pose.enabled) {
-        try { this.pose = await make(this.cfg.pose.model); } catch (e) { this.pose = null; }
-      }
+      await this._load();
       const size = this.cfg.detector.imgsz;
       this.canvas = document.createElement("canvas");
       this.canvas.width = size;
       this.canvas.height = size;
       this.ctx = this.canvas.getContext("2d", { willReadFrequently: true });
+    }
+
+    // 모델 2개 준비. WebGPU 가 15초 안에 준비되지 않으면(멈춤) CPU(WASM) 로
+    async _load() {
+      const ort = root.ort;
+      const make = async (url) => {
+        let lastErr;
+        for (const eps of this.tries) {
+          try {
+            const wait = eps[0] === "webgpu" ? 15000 : 120000;
+            const s = await Promise.race([
+              ort.InferenceSession.create(url, { executionProviders: eps }),
+              new Promise((_, rej) => setTimeout(() => rej(new Error(eps[0] + " 준비 시간 초과")), wait)),
+            ]);
+            this.backend = eps[0];
+            return s;
+          } catch (e) { lastErr = e; console.warn("[브라우저 AI]", eps[0], "실패 →", e); }
+        }
+        throw lastErr;
+      };
+      this.det = await make(this.cfg.detector.model);
+      this.pose = null;
+      if (this.cfg.pose && this.cfg.pose.enabled) {
+        try { this.pose = await make(this.cfg.pose.model); } catch (e) { this.pose = null; }
+      }
+    }
+
+    // GPU(WebGPU) 로 실행하다 오류가 나면 CPU(WASM) 로 다시 준비 (한 번만)
+    async fallbackToCpu() {
+      if (this.backend !== "webgpu") return false;
+      console.warn("[브라우저 AI] WebGPU 실행 오류 → CPU(WASM) 로 전환");
+      this.tries = [["wasm"]];
+      await this._load();
+      return true;
     }
 
     _tensor(video) {
@@ -195,7 +217,10 @@
       const o = r[this.det.outputNames[0]];
       const dets = parseDetections(o.data, o.dims, this.lb, d.conf, d.names, d.label_map || {});
       let poses = [];
-      if (this.pose && !dets.length && this.cfg.pose.find_hand_when_none !== false) {
+      // 손이 없을 때 화면 전체 관절점 찾기는 무거워서(모델 2번 실행) 6장면에 1번만 — 브라우저가 버벅이지 않게
+      this.noHandCount = dets.length ? 0 : (this.noHandCount || 0) + 1;
+      if (this.pose && !dets.length && this.cfg.pose.find_hand_when_none !== false
+          && this.noHandCount % 6 === 1) {
         // 손동작 모델이 손을 못 찾은 장면은 관절 모델로 화면 전체에서 손 찾기 (좌우 흔들기용, kiosk/engine.py 와 같음)
         const rp = await this.pose.run({ [this.pose.inputNames[0]]: x });
         const op = rp[this.pose.outputNames[0]];

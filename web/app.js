@@ -428,6 +428,10 @@ function startPay() {
 function finishOrder() {
   clearTimeout(payTimer); clearInterval(payTick);
   state.orderNo++;
+  // 결제 완료 → 완료 화면 문구용으로 주문 내용만 남기고 장바구니는 비움
+  state.lastOrder = { count: cartCount(), total: cartTotal() };
+  state.cart = [];
+  renderCartPanel();
   $("done-no").textContent = state.orderNo;
   renderDoneText();
   show("done");
@@ -435,7 +439,8 @@ function finishOrder() {
 }
 
 function renderDoneText() {
-  $("done-sum").textContent = t("done_sum", { place: placeName(), count: cartCount(), total: won(cartTotal()) });
+  const o = state.lastOrder || { count: 0, total: 0 };
+  $("done-sum").textContent = t("done_sum", { place: placeName(), count: o.count, total: won(o.total) });
 }
 
 // 언어 바꾸기 → 고정 글자 + 지금 보이는 화면을 다시 그림
@@ -536,7 +541,10 @@ const commands = {
     if (state.screen === "done") return goStart();
   },
   // ✌️ = 처음으로 (주문 취소)
-  home() { if (state.screen !== "start") { goStart(true); toast(t("toast_home")); } },
+  home() {
+    if (state.screen === "done") return goStart();   // 주문이 끝났으면 다음 손님처럼 처음부터
+    if (state.screen !== "start") { goStart(true); toast(t("toast_home")); }
+  },
 };
 
 function run(action, el, label) {

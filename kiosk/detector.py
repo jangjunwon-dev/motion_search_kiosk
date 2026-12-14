@@ -201,6 +201,65 @@ class YoloHandPose:
         return out
 
 
+class MediaPipeHand3D:
+    """MediaPipe Hand Landmarker — 손 주변을 잘라 3D 관절점(world landmarks, 미터) 21개를 구함.
+
+    손동작 판정·커서에는 쓰지 않고, 탐지 모델이 '주먹'이라고 한 손이 사실은 옆으로 든 검지인지
+    검증만 한다 (KioskEngine.verify_labels). 판정 주체는 계속 객체탐지 모델.
+    """
+
+    name = "mediapipe-3d"
+
+    def __init__(self, model_path: str, crop_scale: float = 1.8, min_conf: float = 0.3) -> None:
+        from mediapipe.tasks import python as mpt  # 지연 import
+        from mediapipe.tasks.python import vision
+
+        opts = vision.HandLandmarkerOptions(
+            base_options=mpt.BaseOptions(model_asset_path=str(model_path)),
+            running_mode=vision.RunningMode.IMAGE, num_hands=1,
+            min_hand_detection_confidence=min_conf, min_hand_presence_confidence=min_conf)
+        self.model = vision.HandLandmarker.create_from_options(opts)
+        self.crop_scale = crop_scale
+
+    def world_landmarks(self, frame_bgr: np.ndarray, box: Tuple[float, float, float, float]
+                        ) -> Optional[List[Tuple[float, float, float]]]:
+        """손 박스(0~1) 주변을 잘라서 → 못 찾으면 화면 전체로 한 번 더. 못 찾으면 None."""
+        import cv2
+        import mediapipe as mp
+
+        h, w = frame_bgr.shape[:2]
+        x0, y0, side = pose_crop_region(box, w, h, self.crop_scale)
+        for img in (frame_bgr[y0:y0 + side, x0:x0 + side], frame_bgr):
+            if img.size == 0:
+                continue
+            rgb = np.ascontiguousarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
+            res = self.model.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
+            if res.hand_world_landmarks:
+                return [(p.x, p.y, p.z) for p in res.hand_world_landmarks[0]]
+        return None
+
+
+def build_verify3d(cfg: Optional[dict]) -> Optional[MediaPipeHand3D]:
+    """configs/app.yaml 의 verify3d 항목. 꺼져 있거나 mediapipe·모델 파일이 없으면 None (검증 없이 실행)."""
+    if not cfg or not cfg.get("enabled", False):
+        return None
+    path = cfg.get("model_path", "")
+    if not Path(path).exists():
+        print(f"[3D 검증] MediaPipe 손 모델이 없어 끄고 실행합니다: {path}\n"
+              "          → curl.exe -L -o models\\hand_landmarker.task "
+              "https://storage.googleapis.com/mediapipe-models/hand_landmarker/"
+              "hand_landmarker/float16/latest/hand_landmarker.task")
+        return None
+    try:
+        v = MediaPipeHand3D(path, crop_scale=cfg.get("crop_scale", 1.8),
+                            min_conf=cfg.get("min_conf", 0.3))
+    except ImportError:
+        print("[3D 검증] mediapipe 가 설치돼 있지 않아 끄고 실행합니다 → python -m pip install mediapipe")
+        return None
+    print(f"[3D 검증] MediaPipe 손 관절점으로 '주먹' 오인 검증: {Path(path).name}")
+    return v
+
+
 def build_pose(cfg: Optional[dict]) -> Optional[YoloHandPose]:
     """configs/app.yaml 의 pose 항목으로 포즈 모델 생성. 꺼져 있거나 파일이 없으면 None (박스만 사용)."""
     if not cfg or not cfg.get("enabled", False):

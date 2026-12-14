@@ -34,7 +34,7 @@
   "pose_curl_ratio": 0.0,
   "pose_curl_drop": 0.15,
   "click_pose_drop": 0.25,
-  "pose_fix_point": true,
+  "pose_fix_point": false,
   "pose_fix_from": [
    "fist",
    "grabbing",

@@ -22,8 +22,9 @@ def load_config(path: str | Path | None = None) -> Dict[str, Any]:
     cfg.setdefault("gesture", {})
     cfg.setdefault("server", {})
     cfg.setdefault("pose", {"enabled": False})
+    cfg.setdefault("verify3d", {"enabled": False})
     # 상대 경로는 저장소 루트 기준으로
-    for section in ("detector", "pose"):
+    for section in ("detector", "pose", "verify3d"):
         for key in ("model_path", "fallback_model_path"):
             mp = (cfg[section] or {}).get(key)
             if isinstance(mp, list):   # 대체 모델은 여러 개(순서대로)일 수 있음

@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 from collections import Counter, deque
 from dataclasses import dataclass, field
-from typing import Deque, List, Optional, Tuple
+from typing import Deque, List, Optional, Sequence, Tuple
 
 
 @dataclass
@@ -89,6 +89,26 @@ def finger_ext(pose: HandPose, pip: int, tip: int, min_conf: float) -> Optional[
     if pip_d < 0.01:
         return None
     return math.hypot(tx - wx, ty - wy) / pip_d
+
+
+def point_by_3d(world: Sequence[Tuple[float, float, float]], index_min: float,
+                others_max: float) -> bool:
+    """3D 관절점(MediaPipe world landmarks, 미터)으로 본 '검지만 펴진 손' 여부.
+
+    2D 사진에서는 카메라 쪽으로 향한 검지가 짧아 보여 주먹과 구분이 안 되지만(펴짐 정도 0.66),
+    깊이(z)까지 넣은 3D 거리로 재면 펴진 검지가 1.1 이상으로 나온다 (2026-12-14 실측:
+    옆 검지 오인 장면 80/89 통과, 진짜 주먹 0/254 통과 — docs/experiments.md).
+    """
+    if len(world) <= 20:
+        return False
+
+    def ext(pip: int, tip: int) -> float:
+        d = math.dist(world[pip], world[WRIST])
+        return math.dist(world[tip], world[WRIST]) / d if d > 1e-6 else 0.0
+
+    if ext(INDEX_PIP, INDEX_TIP) < index_min:
+        return False
+    return all(ext(p, t) <= others_max for p, t in OTHER_FINGERS)
 
 
 def pose_says_point(pose: HandPose, index_min: float, others_max: float,

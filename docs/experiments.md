@@ -106,7 +106,7 @@
 | 가리키기 point (one) | 71% (오답 21%) | 65% (오답 28%) | **75%** (오답 25%) | 63% |
 | 주먹 fist (fist) | **84%** (오답 5%) | 80% (오답 5%) | 71% (오답 24%) | 74% |
 | 옆으로 든 검지 side_index (one) | 46% (오답 30%, 대부분 fist) | 41% (오답 37%) | **68%** (오답 29%) | 45% |
-| 장치 CPU 추론 (스크립트 측정, ms/장) | 9.9~10.3 | 11.1~11.4 | 8.6~12.9 | 10.1~11.3 |
+| 장치 CPU 추론 (스크립트 측정, ms/장) (장치 자동 = GPU였을 수 있음) | 9.9~10.3 | 11.1~11.4 | 8.6~12.9 | 10.1~11.3 |
 
   - e3·공개 모델 값이 12/06 과 같음 → 같은 영상·같은 조건 확인
   - YOLO26n: 주먹은 가장 잘 맞힘(84%, 오답 5%) — HaGRID test 점수와 일치
@@ -139,6 +139,34 @@
   - ⚠️ 기준값을 같은 영상으로 정했으므로 다른 사람·조명에서는 다시 확인 필요 (명령 인식률 측정 때 같이 봄)
   - 손동작 판정은 계속 YOLO(객체탐지), MediaPipe 는 '주먹·엄지' 판정일 때만 검증 → 그 장면에만 약 20ms 추가
 
+- **시연 모델 결정 측정 (2026-12-14)** — `scripts/decide_demo_model.py`, 장준원 노트북
+  (Intel Core Ultra 5 225H + NVIDIA RTX 5050 Laptop GPU), 같은 웹캠 영상 3개 (point 302 · fist 302 · side_index 300장, 30 fps)
+  - 키오스크와 같은 경로: `KioskEngine.detect_all`(YOLO 탐지 + 3D 검증 verify3d + 커서용 관절점) → `interpreter.update(t = 프레임 번호 / fps)`, 설정은 `configs/app.yaml` 그대로
+  - 오발동 = point·side_index 영상의 click / confirm·back·home 이벤트 수.
+    주먹 인식 = fist 영상에서 조작 중인 손의 라벨이 grab_labels(fist·grabbing·grip)인 장면 비율.
+    가리키기 유지 = point·side_index 영상에서 stable_gesture 가 pointer_labels 인 장면 비율. 분모 = 전체 장면
+  - FPS = 1000 / detect_all 시간 (카메라 읽기·화면 전송 제외). 결과: `logs/decide_demo_model_20261214_164352_auto.md`, `..._164615_cpu.md`
+
+| 모델 | 장치 | 평균 ms (FPS) | p95 ms (FPS) | 오발동 click | 오발동 confirm/back/home | 주먹 인식 | 가리키기 유지 | 바로잡은 장면 |
+|---|---|---|---|---|---|---|---|---|
+| YOLOv10n_gestures | 자동 (`device: null` → GPU) | 40.5 (24.7) | 62.9 (15.9) | 3 (point 1 · side 2) | 0 | 78% | 96% | 130 |
+| gesture_yolo26n | 자동 (`device: null` → GPU) | 43.6 (22.9) | 64.2 (15.6) | 1 (point 1 · side 0) | 0 | 82% | 82% | 138 |
+| YOLOv10n_gestures | CPU 강제 | 65.1 (15.4) | 98.2 (10.2) | 3 | 0 | 78% | 96% | 129 |
+| gesture_yolo26n | CPU 강제 | 69.5 (14.4) | 99.8 (10.0) | 1 | 0 | 82% | 82% | 138 |
+
+| 모델 (자동/GPU) | 영상 | 손 잡힘 | 가리키기 유지 | 바로잡음 | 이벤트 |
+|---|---|---|---|---|---|
+| YOLOv10n_gestures | point | 97% | 96% | 57 | click 1, cursor 197 |
+| YOLOv10n_gestures | fist | 88% | 6% | 1 | cursor 16, hold 1 (주먹 인식 78%) |
+| YOLOv10n_gestures | side_index | 96% | 96% | 72 | click 2, cursor 216 |
+| gesture_yolo26n | point | 90% | 86% | 54 | click 1, cursor 188 |
+| gesture_yolo26n | fist | 87% | 0% | 1 | hold 7 (주먹 인식 82%) |
+| gesture_yolo26n | side_index | 73% | 77% | 83 | cursor 151 |
+
+  - 오발동·주먹 인식·가리키기 유지는 GPU·CPU 에서 같음 (바로잡은 장면만 1 차이). 속도만 다름
+  - 영상의 모든 장면을 넣었으므로, 실제 키오스크가 더 느리면 장면을 건너뛰어 다수결 결과가 달라질 수 있음
+  - 사람 1명 · 손동작마다 10초 영상 1개 → 오발동 횟수(1 vs 3)는 표본이 작음
+
 ## 2. 속도 (`evaluate.py speed`, 200장)
 
 | 날짜 | 모델 | 장치 | 평균 ms | p95 ms | FPS |
@@ -146,7 +174,7 @@
 | | YOLO26n | CPU (Intel Core Ultra 5 225H, 장준원 노트북) | | | |
 | | YOLO26s | CPU (Intel Core Ultra 5 225H) | | | |
 | | RF-DETR Base | CPU (Intel Core Ultra 5 225H) | | | |
-| | YOLOv10n_gestures (공개, 시연 모델) | CPU (Intel Core Ultra 5 225H) | | | |
+| | YOLOv10n_gestures (공개, 이전 시연 모델) | CPU (Intel Core Ultra 5 225H) | | | |
 
 - 참고 (evaluate.py speed 아님): RTX 4090 에서 Ultralytics test 평가 중 이미지당 전처리+추론+후처리 YOLO26n 2.4ms · YOLO26s 2.9ms (성민수)
 
@@ -161,6 +189,7 @@
 
 | 날짜 | 바꾼 값 | 이전 → 이후 | 이유(관찰한 문제) | 결과 |
 |---|---|---|---|---|
+| 2026-12-14 | `detector.model_path` | `YOLOv10n_gestures.pt` (공개 모델) → `gesture_yolo26n.pt` (fallback: YOLOv10n → e3) | `decide_demo_model.py` (같은 영상 3개, 키오스크 경로): 가리키기 영상 오발동 click YOLO26n 1회 · 공개 모델 3회, 주먹 인식 82% vs 78%, 가리키기 유지 82% vs 96% | 장치 자동(`device: null` → GPU) 평균 22.9 FPS (p95 15.6). CPU 강제 시 14.4 FPS (p95 10.0) |
 | 2026-12-13 | `swipe_*`, 새 `wave_*` | 거리 0.18→0.15, 시간 0.45→0.6초, 좌우 흔들기 추가 | 녹화: 손을 좌우로 흔들면 손바닥·가리키기·no_gesture 를 오가며 넘기기가 안 됨 | 시뮬레이션 테스트 통과, 실사용 확인 예정 |
 | 2026-12-11 | `detector.model_path` | `gesture_yolo26n_multi.pt` → `YOLOv10n_gestures.pt` (공개 모델) | 실사용 영상 비교에서 가리키기·주먹이 가장 고름 (v2 는 주먹 28%, e3 는 세운 검지를 '다음 단계'로 착각) | 장준원 노트북에서 주문 끝까지 3회 성공, 19~25 FPS (화면 녹화 끔) |
 | 2026-12-10 | `click_pose_drop` | 새로 0.25 | 녹화(17:17): '누르기'로 인식되는데 박스 축소 15% 조건에 걸려 '결제' 버튼 클릭이 8번가량 무시됨. 같은 녹화에서 8 FPS(58 ms) — 15:48 녹화는 같은 설정에서 14 FPS(34 ms) | 시뮬레이션 테스트 통과, 실사용 확인 예정 |

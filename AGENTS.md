@@ -20,6 +20,7 @@
 - 탐지: Ultralytics(YOLO26), rfdetr — **무거운 라이브러리는 `kiosk/detector.py` 안에서 지연 import** (mock 모드·테스트가 torch 없이 돌아야 함)
 - 학습: Colab GPU 기준 (`training/colab_train.ipynb`)
 - MediaPipe 등 랜드마크 모델로 **탐지기를 대체하지 말 것** (과제 조건이 객체탐지 모델 활용). 비교용 참고 정도는 사용자와 상의 후.
+  - 예외 (2026-12-14 합의): MediaPipe 3D 관절점은 YOLO 가 '주먹·엄지'라고 한 장면을 **검증만** 함 (`verify3d`, `KioskEngine.verify_labels`). 판정 주체는 계속 YOLO
 
 ## 3. 저장소 구조
 ```

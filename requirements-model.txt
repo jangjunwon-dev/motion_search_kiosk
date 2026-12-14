@@ -6,3 +6,4 @@ rfdetr>=1.2                  # RF-DETR (비교 실험)
 supervision>=0.25            # RF-DETR mAP 계산
 onnx>=1.17                   # 웹 버전용 ONNX 변환 (python -m kiosk.export_web)
 onnxslim>=0.1.50             # ONNX 정리 (Ultralytics export simplify)
+mediapipe>=0.10.14           # 3D 손 관절점으로 탐지 결과 검증 (옆 검지 ↔ 주먹, configs verify3d)

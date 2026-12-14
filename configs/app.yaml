@@ -44,6 +44,19 @@ pose:
   find_hand_when_none: true   # 손동작 모델이 손을 못 찾으면(옆으로 세운 손 등) 관절 모델로 화면 전체에서 찾아 좌우 흔들기에 씀
   device: null
 
+# 3D 손 관절점 검증 (MediaPipe Hand Landmarker) — 손동작 판정은 계속 탐지 모델, 이건 검증만
+# 탐지 모델이 '주먹·엄지'라고 한 조작 손을 3D(깊이 포함)로 재서 검지만 펴졌으면 '가리키기'로 바로잡음
+# 2026-12-14 실측(side_index·fist 영상): 옆 검지 오인 80/89 바로잡음, 진짜 주먹 0/254 잘못 바꿈
+verify3d:
+  enabled: true
+  model_path: models/hand_landmarker.task   # 없으면 자동으로 꺼짐 (받는 명령은 실행 때 안내)
+  fix_from: [fist, like, dislike]
+  to_label: one
+  index_min: 1.1      # 3D 검지 펴짐 정도(끝~손목 / 둘째 마디~손목)가 이 이상이고
+  others_max: 1.0     # 중지·약지·새끼는 모두 이 이하일 때만
+  crop_scale: 1.8
+  min_conf: 0.3
+
 gesture:
   min_conf: 0.5
   min_hand_area: 0.004      # 화면의 0.4% 미만 손은 무시 (멀리 지나가는 사람)
@@ -60,7 +73,8 @@ gesture:
   curl_shrink: 0.12         # 박스 높이가 최근보다 12% 줄면 '손가락 접는 중' → 커서 멈춤 (주먹 클릭 때 커서 밀림 방지)
   click_min_shrink: 0.15    # 클릭은 주먹 박스가 가리킬 때보다 15% 이상 작아야 (검지를 눕혀 가리킬 때 오클릭 방지, 0 = 끔)
   click_pose_drop: 0.25     # 박스가 덜 줄어도 관절점상 검지 펴짐 정도가 가리킬 때보다 25% 줄면 클릭 (카메라 쪽으로 가리키다 쥔 손)
-  pose_fix_point: true      # 탐지 모델이 주먹(엄지 위·아래)이라고 해도 관절점상 검지만 펴졌으면 '가리키기'로 고침
+  pose_fix_point: false     # (2D 관절점으로는 효과 없음 2026-12-14: 바뀐 장면 0 — 아래 verify3d 를 씀)
+  # 탐지 모델이 주먹(엄지 위·아래)이라고 해도 관절점상 검지만 펴졌으면 '가리키기'로 고침
   #                           (옆으로 세운 검지를 주먹으로 착각해 가리키다 클릭되는 것 방지, 2026-12-14 실사용 비교)
   pose_point_index_min: 1.3 # 검지 펴짐 정도(끝~손목 / 둘째 마디~손목)가 1.3 이상이고
   pose_point_others_max: 1.1 # 중지·약지·새끼는 모두 1.1 이하(접힘)일 때만 고침

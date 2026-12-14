@@ -16,8 +16,9 @@ from typing import Callable, List, Optional
 import numpy as np
 
 from .config import ROOT, gesture_config
-from .detector import BaseDetector, YoloHandPose, build_detector, build_pose
-from .gestures import Detection, GestureInterpreter, HandPose, iou
+from .detector import (BaseDetector, MediaPipeHand3D, YoloHandPose, build_detector, build_pose,
+                       build_verify3d)
+from .gestures import Detection, GestureInterpreter, HandPose, iou, point_by_3d
 
 EventCallback = Callable[[dict], None]
 
@@ -33,13 +34,19 @@ def overlay(dets: List[Detection], poses: List[HandPose], active=None) -> dict:
 
 class KioskEngine:
     def __init__(self, cfg: dict, detector: Optional[BaseDetector] = None,
-                 pose: Optional[YoloHandPose] = None) -> None:
+                 pose: Optional[YoloHandPose] = None,
+                 verify3d: Optional[MediaPipeHand3D] = None) -> None:
         self.cfg = cfg
         self.detector = detector or build_detector(cfg["detector"])
         # 손 관절점 포즈 모델 (선택). mock 모드·테스트에서는 켜지 않음
         if pose is None and detector is None and cfg["detector"].get("backend") != "mock":
             pose = build_pose(cfg.get("pose"))
         self.pose = pose
+        # 3D 관절점 검증 (선택) — 탐지 모델의 '주먹' 오인(옆으로 든 검지)을 가리키기로 바로잡음
+        if verify3d is None and detector is None and cfg["detector"].get("backend") != "mock":
+            verify3d = build_verify3d(cfg.get("verify3d"))
+        self.verify3d = verify3d
+        self.verify_fixed = 0            # 바로잡은 장면 수 (상태 표시·로그용)
         self.last_poses: List[HandPose] = []
         self.interpreter = GestureInterpreter(gesture_config(cfg))
         self.on_event: Optional[EventCallback] = None
@@ -70,6 +77,8 @@ class KioskEngine:
             "gesture": self.interpreter.stable_gesture,
             "hands": len(self.last_detections),
             "pose": self.pose is not None,
+            "verify3d": self.verify3d is not None,
+            "verify_fixed": self.verify_fixed,
             "cursor_source": self.interpreter.cursor_source,
             # 화면의 카메라 창에 손 효과를 그리기 위한 값 (좌표 0~1, 카메라 원본 기준)
             **overlay(self.last_detections, self.last_poses, self.interpreter.active_box),
@@ -120,7 +129,7 @@ class KioskEngine:
         """박스 탐지(손동작) + 포즈(관절점). 반환: (탐지들, 포즈들, 걸린 시간 ms)."""
         t0 = time.perf_counter()
         with self._detect_lock:  # 웹캠 루프와 폰 여러 대가 모델을 같이 쓰므로 한 번에 하나씩
-            dets = self.detector.detect(frame_bgr)
+            dets = self.verify_labels(frame_bgr, self.detector.detect(frame_bgr))
             if self.pose and dets:
                 poses = self.pose.estimate(frame_bgr, self._pose_target(dets))
             elif self.pose and self.cfg.get("pose", {}).get("find_hand_when_none", True):
@@ -130,6 +139,29 @@ class KioskEngine:
             else:
                 poses = []
         return dets, poses, (time.perf_counter() - t0) * 1000.0
+
+    def verify_labels(self, frame_bgr: np.ndarray, dets: List[Detection]) -> List[Detection]:
+        """조작 중인 손을 탐지 모델이 주먹(엄지 위·아래)이라고 했으면 3D 관절점으로 한 번 더 확인.
+
+        검지만 펴진 손이면 이름을 가리키기로 바꾼 새 목록을 돌려준다 (박스·신뢰도는 그대로).
+        옆으로 든 검지를 YOLO26n 이 주먹으로 착각해 가리키는데 클릭되는 것 방지 (2026-12-14 실측).
+        """
+        vcfg = self.cfg.get("verify3d") or {}
+        if self.verify3d is None or not dets:
+            return dets
+        target = self._pose_target(dets)
+        i = next(k for k, d in enumerate(dets) if d.box == target)
+        d = dets[i]
+        if d.label not in vcfg.get("fix_from", ["fist", "like", "dislike"]):
+            return dets
+        world = self.verify3d.world_landmarks(frame_bgr, d.box)
+        if world is None or not point_by_3d(world, vcfg.get("index_min", 1.1),
+                                             vcfg.get("others_max", 1.0)):
+            return dets
+        self.verify_fixed += 1
+        fixed = list(dets)
+        fixed[i] = Detection(vcfg.get("to_label", "one"), d.conf, d.box)
+        return fixed
 
     def _pose_target(self, dets: List[Detection]) -> tuple:
         """관절점을 볼 손: 지금 조작 중인 손과 겹치는 박스, 없으면 가장 큰 박스."""

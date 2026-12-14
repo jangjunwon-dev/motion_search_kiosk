@@ -155,6 +155,7 @@ def test_web_config_matches_app_yaml():
     _same(saved["gesture"], web_config(load_config())["gesture"])
 
 
+@pytest.mark.skipif(NODE is None, reason="node 가 없어 웹 버전 비교를 건너뜀")
 def test_pose_crop_region_matches_js():
     """관절점용 손 주변 자르기 계산이 서버(Python)와 브라우저(JS)에서 같은지."""
     from kiosk.detector import pose_crop_region

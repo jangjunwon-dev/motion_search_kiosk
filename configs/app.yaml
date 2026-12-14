@@ -11,14 +11,13 @@ camera:
 
 detector:
   backend: yolo       # mock / yolo / rfdetr
-  # 시연 모델: 공개 HaGRID 34클래스 모델 — 저장소 루트 기준 상대경로
-  # 직접 찍은 웹캠 영상 3개로 비교(docs/experiments.md)한 결과 가리키기·주먹이 가장 고르게 맞아 선택,
-  # 2026-12-11 노트북에서 주문 끝까지 3회 성공 (19~25 FPS)
-  model_path: models/YOLOv10n_gestures.pt
+  # 시연 모델: HaGRID 로 학습한 우리 YOLO26n (🅐) — 저장소 루트 기준 상대경로
+  # 12/14 decide_demo_model 측정: 오발동 1회(공개 모델 3회), 주먹 인식 82%, GPU 22.9 FPS
+  model_path: models/gesture_yolo26n.pt
   # 위 파일이 없으면 목록 순서대로 있는 파일로 자동 실행 (--model 로 직접 지정하면 쓰지 않음, null = 끔)
   fallback_model_path:
+    - models/YOLOv10n_gestures.pt          # 공개 HaGRID 34클래스 모델 (이전 시연 모델)
     - models/gesture_yolo26n_multi_e3.pt   # 여러 자세로 학습한 우리 모델 (주먹 74%)
-    - models/gesture_yolo26n.pt            # HaGRID 만으로 학습한 우리 모델 (🅐)
   conf: 0.4
   imgsz: 640
   device: null        # null = 자동(GPU 있으면 GPU), "cpu", "0"

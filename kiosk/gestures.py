@@ -50,6 +50,7 @@ class Detection:
 WRIST = 0
 INDEX_PIP = 6
 INDEX_TIP = 8
+OTHER_FINGERS = ((10, 12), (14, 16), (18, 20))   # (둘째 마디, 끝) — 중지·약지·새끼
 HAND_EDGES = ((0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8),
               (5, 9), (9, 10), (10, 11), (11, 12), (9, 13), (13, 14), (14, 15), (15, 16),
               (13, 17), (0, 17), (17, 18), (18, 19), (19, 20))
@@ -59,7 +60,7 @@ HAND_EDGES = ((0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8),
 class HandPose:
     """포즈 모델(YOLO26n-pose) 결과 1개 — 손 박스 + 관절점 21개 [(x, y, 신뢰도)], 좌표 0~1.
 
-    손동작 판정에는 쓰지 않고, 커서를 검지 끝으로 움직이는 데와 화면 효과에만 씀.
+    커서를 검지 끝으로 움직이는 데와 화면 효과, 그리고 탐지 결과 검증(_pose_fix)에 씀.
     (Detection 형식은 팀 합의 사항이라 그대로 두고 따로 전달)
     """
 
@@ -69,6 +70,38 @@ class HandPose:
     def __post_init__(self) -> None:
         self.box = tuple(float(v) for v in self.box)  # type: ignore[assignment]
         self.kpts = tuple((float(x), float(y), float(c)) for x, y, c in self.kpts)
+
+
+def finger_ext(pose: HandPose, pip: int, tip: int, min_conf: float) -> Optional[float]:
+    """손가락 펴짐 정도 = (끝~손목) / (둘째 마디~손목). 관절점이 흐릿하거나 뭉쳐 있으면 None.
+
+    펴면 끝이 둘째 마디보다 손목에서 멀어 1.3 이상, 접으면 끝이 손바닥 쪽으로 말려 1 근처 이하.
+    손 크기·거리와 상관없는 비율이라 가까이/멀리 서도 같은 기준을 쓴다.
+    """
+    if len(pose.kpts) <= max(pip, tip):
+        return None
+    wx, wy, wc = pose.kpts[WRIST]
+    px, py, pc = pose.kpts[pip]
+    tx, ty, tc = pose.kpts[tip]
+    if min(wc, pc, tc) < min_conf:
+        return None
+    pip_d = math.hypot(px - wx, py - wy)
+    if pip_d < 0.01:
+        return None
+    return math.hypot(tx - wx, ty - wy) / pip_d
+
+
+def pose_says_point(pose: HandPose, index_min: float, others_max: float,
+                    min_conf: float) -> bool:
+    """관절점상 '검지만 펴진 손'(가리키기)인지. 점 하나라도 흐릿하면 False (판단 안 함)."""
+    idx = finger_ext(pose, INDEX_PIP, INDEX_TIP, min_conf)
+    if idx is None or idx < index_min:
+        return False
+    for pip, tip in OTHER_FINGERS:
+        e = finger_ext(pose, pip, tip, min_conf)
+        if e is None or e > others_max:
+            return False
+    return True
 
 
 def _center_dist(a: Tuple[float, float, float, float], b: Tuple[float, float, float, float]) -> float:
@@ -114,6 +147,10 @@ class GestureConfig:
     #                                  카메라 쪽으로 가리키면 손가락이 짧아 보여 계속 멈춰 버림)
     pose_curl_drop: float = 0.15     # 검지 펴짐 정도(위 두 거리의 비)가 최근 최대보다 이만큼 줄면 접는 중 (0 = 끔)
     click_pose_drop: float = 0.25    # 박스가 덜 줄어도, 관절점 펴짐 정도가 가리킬 때보다 이만큼 줄면 '정말 쥠' (0 = 끔)
+    pose_fix_point: bool = True      # 탐지 모델이 주먹 등으로 봐도 관절점상 검지만 펴졌으면 '가리키기'로 고침
+    pose_fix_from: Tuple[str, ...] = ("fist", "grabbing", "grip", "like", "dislike")
+    pose_point_index_min: float = 1.3   # 검지 펴짐 정도가 이 이상이고
+    pose_point_others_max: float = 1.1  # 중지·약지·새끼는 모두 이 이하(접힘)일 때만 고침
     curl_freeze_max_s: float = 0.5   # 관절점 때문에 멈춘 커서는 손동작이 계속 '가리키기'면 이 시간 뒤 다시 움직임
     click_dwell_s: float = 0.2       # 클릭 위치 = 커서가 이 시간 이상 머물렀던 마지막 자리 (버튼을 겨누던 곳)
     click_dwell_radius: float = 0.04  # '머물렀다' = 이 거리(화면 비율) 안에서만 움직임
@@ -235,6 +272,7 @@ class GestureInterpreter:
 
         self._last_seen_t = t
         self._lost_sent = False
+        hand = self._pose_fix(hand)
         self._votes.append(hand.label)
         gesture = self._vote()
         prev = self.stable_gesture
@@ -462,20 +500,29 @@ class GestureInterpreter:
                 return ext <= (1.0 - self.cfg.click_pose_drop) * max(pe)
         return False
 
+    def _pose_fix(self, hand: Detection) -> Detection:
+        """탐지 모델이 '주먹'(또는 엄지 위·아래)이라고 해도 관절점상 검지만 펴졌으면 '가리키기'로 고친다.
+
+        옆으로 세운 검지를 탐지 모델이 주먹으로 자주 착각함 (2026-12-14 실사용 비교: YOLO26n 은
+        옆 검지 장면의 30% 를 오답, 대부분 fist) → 가리키는데 클릭되는 오발동.
+        손동작 판정은 여전히 탐지 모델이 하고, 관절점은 이 한 경우만 바로잡는 검증용.
+        진짜로 주먹을 쥐면 검지 펴짐 정도가 1 근처로 떨어지므로 고치지 않는다.
+        """
+        c = self.cfg
+        if not c.pose_fix_point or hand.label not in c.pose_fix_from or not c.pointer_labels:
+            return hand
+        pose = self._pose_of(hand)
+        if pose is None or not pose_says_point(pose, c.pose_point_index_min,
+                                               c.pose_point_others_max, c.pose_kpt_conf):
+            return hand
+        return Detection(c.pointer_labels[0], hand.conf, hand.box)
+
     def _ext_of(self, hand: Detection) -> Optional[float]:
         """검지 펴짐 정도 = (끝~손목) / (둘째 마디~손목). 관절점이 없거나 흐릿하면 None."""
         pose = self._pose_of(hand)
         if pose is None:
             return None
-        wx, wy, wc = pose.kpts[WRIST]
-        px, py, pc = pose.kpts[INDEX_PIP]
-        tx, ty, tc = pose.kpts[INDEX_TIP]
-        if min(wc, pc, tc) < self.cfg.pose_kpt_conf:
-            return None
-        pip_d = math.hypot(px - wx, py - wy)
-        if pip_d < 0.01:        # 관절점이 뭉쳐 있으면 판단하지 않음
-            return None
-        return math.hypot(tx - wx, ty - wy) / pip_d
+        return finger_ext(pose, INDEX_PIP, INDEX_TIP, self.cfg.pose_kpt_conf)
 
     def _curling(self, hand: Detection, t: float) -> bool:
         """검지를 접는 중인지: 박스 높이가 최근 최대보다 curl_shrink 이상 줄었으면 True.

@@ -606,3 +606,61 @@ def test_옆으로_세운_손은_관절_모델_위치로_흔들기():
         evs += g.update([], t, [HandPose(box, tuple((x, 0.5, 0.9) for _ in range(21)))])
         t += DT
     assert [e.gesture for e in evs if e.type == "swipe"] == ["wave"]
+
+
+# ---------------------------------------------------------------- 관절점으로 '주먹' 오인 바로잡기
+def _full_pose(box, index_tip, others_tip_y=0.66, conf=0.9):
+    """손목·다섯 손가락이 다 있는 관절점. 중지·약지·새끼는 접힘(끝이 손목 쪽)."""
+    from kiosk.gestures import HandPose
+
+    kpts = [(0.50, 0.78, conf)] * 21
+    kpts[6] = (0.50, 0.55, conf)              # 검지 둘째 마디
+    kpts[8] = (index_tip[0], index_tip[1], conf)
+    for pip, tip, x in ((10, 12, 0.52), (14, 16, 0.54), (18, 20, 0.56)):
+        kpts[pip] = (x, 0.58, conf)
+        kpts[tip] = (x, others_tip_y, conf)
+    return HandPose(box, kpts)
+
+
+def _side_index_run(fix: bool):
+    """가리키다가 → 모델이 '주먹'이라고 함(박스도 20% 작아짐) — 하지만 관절점은 검지가 펴져 있음."""
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0, pose_fix_point=fix))
+    box = (0.4, 0.3, 0.6, 0.8)
+    small = (0.4, 0.4, 0.6, 0.8)
+    evs = []
+    for i in range(8):
+        evs += g.update([Detection("one", 0.9, box)], i / 30, [_full_pose(box, (0.50, 0.35))])
+    for i in range(8, 20):
+        evs += g.update([Detection("fist", 0.9, small)], i / 30, [_full_pose(small, (0.50, 0.35))])
+    return g, evs
+
+
+def test_관절점상_검지만_펴졌으면_주먹이라고_해도_클릭_안함():
+    g, evs = _side_index_run(fix=True)
+    assert "click" not in types(evs)
+    assert g.stable_gesture == "one"
+
+
+def test_관절점_보정을_끄면_예전처럼_주먹으로_클릭됨():
+    g, evs = _side_index_run(fix=False)
+    assert "click" in types(evs)
+
+
+def test_진짜로_주먹을_쥐면_관절점_보정이_있어도_클릭():
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    box = (0.4, 0.3, 0.6, 0.8)
+    small = (0.4, 0.45, 0.6, 0.8)
+    evs = []
+    for i in range(8):
+        evs += g.update([Detection("one", 0.9, box)], i / 30, [_full_pose(box, (0.50, 0.35))])
+    for i in range(8, 14):   # 검지 끝이 손바닥 쪽으로 말림 → 펴짐 정도 0.7
+        evs += g.update([Detection("fist", 0.9, small)], i / 30, [_full_pose(small, (0.51, 0.62))])
+    assert "click" in types(evs)
+
+
+def test_엄지_위는_관절점상_검지가_접혀_있으면_그대로():
+    g = GestureInterpreter(GestureConfig(cursor_alpha=1.0))
+    box = (0.4, 0.3, 0.6, 0.8)
+    for i in range(30):
+        g.update([Detection("like", 0.9, box)], i / 30, [_full_pose(box, (0.51, 0.62))])
+    assert g.stable_gesture == "like"

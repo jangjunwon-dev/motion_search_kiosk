@@ -15,6 +15,19 @@
 | 공유 드라이브 | [Google Drive `motion_search_kiosk`](https://drive.google.com/drive/folders/1nrDPbWXCH7-d1SPKkaVqSvlkxN9dqZqS) — `data/` `models/` `발표·보고서/` `시연영상/` |
 | 발표 | **12월 14일(월) 또는 16일(수)** — 15분 (PPT + 서비스 시연) |
 
+## 🌐 웹 체험판 (GitHub Pages)
+
+**[웹 키오스크 체험하기](https://jangjunwon-dev.github.io/motion_search_kiosk/)**
+
+공동 프로젝트의 웹 체험판을 GitHub Pages로 배포했습니다. 별도의 Python 환경이나 서버 설치 없이 브라우저에서 실행할 수 있으며, ONNX Runtime Web을 활용하여 손동작 인식을 수행합니다.
+
+- **배포 환경:** GitHub Pages (HTML, CSS, JavaScript)
+- **카메라로 체험:** 카메라 켜고 시작을 선택한 뒤 브라우저의 카메라 접근을 허용합니다.
+- **마우스로 체험:** 카메라 없이 마우스로 둘러보기를 선택하면 메뉴 탐색과 주문 흐름을 확인할 수 있습니다.
+- **주요 기능:** 손동작 인식, 메뉴 선택, 옵션 및 장바구니, 주문 확인, QR 결제(데모), 주문번호 표시
+
+※ 위 주소는 팀 공동 프로젝트의 배포 사이트이며, 실제 결제 기능은 제공하지 않는 수업용 데모입니다.
+
 ---
 
 ## 👥 팀 구성 및 역할 (2인)
